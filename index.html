@@ -181,7 +181,7 @@ dialog p{color:var(--muted);line-height:1.65}
           <div><dt>100</dt><dd>满分</dd></div>
           <div><dt>60</dt><dd>及格线</dd></div>
         </dl>
-        <p class="help">每轮从曲库随机抽 50 首，再从中出 10 题。前奏通过 YouTube 在线播放。</p>
+        <p class="help">每轮随机抽 50 首作题库，再从中出 10 题。前奏通过哔哩哔哩播放器播放。</p>
         <button id="start" type="button" class="button primary">开始挑战</button>
       </div>
       <div class="sleeve" aria-hidden="true">
@@ -215,7 +215,7 @@ dialog p{color:var(--muted);line-height:1.65}
             <button id="play" class="button primary" type="button">播放前奏</button>
             <button id="replay" class="button subtle" type="button">从头重听</button>
           </div>
-          <p class="loop-hint">循环播放前 8 秒</p>
+          <p class="loop-hint">作答或换题时自动停播</p>
         </aside>
       </div>
       <div class="game-actions">
@@ -346,84 +346,28 @@ const trackNotes = {
 };
 
 const onlineRecordings = new Map();
-function addChapters(videoId, chapters) {
-  for (const chapter of chapters.trim().split("\n")) {
-    const [time, title] = chapter.trim().split("|");
-    const seconds = time.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
-    onlineRecordings.set(title, {videoId, seconds});
-  }
-}
 
-addChapters("kzZ7Jc8C4wA", `
-00:00|我怀念的
-04:54|我不难过
-10:18|开始懂了
-14:49|遇见
-18:15|天黑黑
-22:14|雨天
-26:36|眼泪成诗
-30:13|我也很想他
-35:07|我的爱
-39:32|爱情证书
-43:49|我要的幸福
-47:22|隐形人
-52:02|原点
-56:35|同类
-1:00:20|不是真的爱我
-1:04:15|风筝
-1:08:47|爱情字典
-1:12:34|任性
-1:16:25|很好
-1:20:47|害怕
-1:24:49|我不爱
-1:29:34|相信
-1:34:02|爱从零开始
-1:38:17|这一刻
-1:45:02|Silent All These Years
-`);
-addChapters("ANmvwTAyXGQ", `
-00:00|逆光
-04:57|第一天
-09:10|绿光
-12:20|咕叽咕叽
-16:53|神奇
-21:13|完美的一天
-26:00|奔
-29:38|Honey Honey
-34:00|Venus
-37:29|超快感
-41:07|直来直往
-44:39|难得一见
-48:50|星期一天气晴我离开你
-53:06|祝你开心
-57:03|零缺点
-1:00:40|作战
-1:04:15|随堂测验
-1:07:51|Leave Me Alone
-1:11:47|浓眉毛
-1:15:35|Let's Vino
-`);
-addChapters("cerTUK6KGRA", `
-03:49|练习
-15:51|安宁
-23:37|终于
-33:15|一样的夏天
-41:37|和平
-45:45|关于
-49:43|流浪地图
-53:47|漩涡
-58:39|需要你
-1:02:47|明天晴天
-1:10:32|慢慢来
-1:14:18|永远
-1:17:57|休止符
-`);
-addChapters("UivKIVafdd4", "40:04|Hey Jude");
-addChapters("BlpG8mw_Q78", "0:00|当冬夜渐暖");
-addChapters("GEOJkqG_Z7w", "0:00|风衣");
-addChapters("DoffyCGMwlI", "0:00|半句再见");
-addChapters("UFAT9N5ELzs", "0:00|擒光");
-addChapters("OGHF5a6MOR8", "0:00|飞瀑而下");
+const songCollection = (
+  "开始懂了|我怀念的|遇见|逆光|我不难过|天黑黑|绿光|克卜勒|当冬夜渐暖|年轻无极限|" +
+  "眼泪成诗|爱情证书|不能和你一起|橄榄树|完美的一天|害怕|我要的幸福|懒得去管|太阳底下|梦想天空|" +
+  "雨天|Hey Jude|超快感|和平|爱从零开始|第一天|浓眉毛|我也很想他|咕叽咕叽|坏天气|" +
+  "零缺点|神奇|风筝|这一刻|E-Lover|很好|未完成|Honey Honey|不是真的爱我|原来你什么都不要|" +
+  "Tonight, I Feel Close to You|终于|愚人的国度|180度|真的|直来直往|天空|永远|眼神|奔"
+).split("|");
+
+songCollection.forEach((title, position) => {
+  onlineRecordings.set(title, {videoId:"BV1sh411g7Uz", part:position + 1, seconds:0});
+});
+
+const musicVideoCollection = [
+  [2040,"Venus"], [2679,"难得一见"], [2930,"星期一天气晴我离开你"],
+  [3186,"祝你开心"], [3640,"作战"], [3855,"随堂测验"], [4071,"Leave Me Alone"],
+  [4535,"Let's Vino"]
+];
+
+for (const [seconds, title] of musicVideoCollection) {
+  onlineRecordings.set(title, {videoId:"BV1e1421b7s3", part:1, seconds});
+}
 
 const catalog = releases.flatMap(([year, album, tracks]) =>
   tracks.split("|").map((title) => ({
@@ -435,31 +379,20 @@ const catalog = releases.flatMap(([year, album, tracks]) =>
 );
 
 
-
 "use strict";
 
 const QUESTION_COUNT = 10;
 const POOL_SIZE = 50;
-const INTRO_SECONDS = 8;
 const LETTERS = "ABCD";
-const COMPILATIONS = new Set(["kzZ7Jc8C4wA", "ANmvwTAyXGQ", "cerTUK6KGRA", "UivKIVafdd4"]);
 
 const element = (id) => document.getElementById(id);
-const playable = catalog.filter((song) => COMPILATIONS.has(song.online?.videoId));
+const playable = catalog.filter((song) => song.online);
 let questions = [];
 let roundPool = [];
 let index = 0;
 let screen = "setup";
 let activeSince = null;
-let youtubeApi = null;
 let player;
-let preparedFor;
-let clipStart = 0;
-let ready = false;
-let playing = false;
-let loading = false;
-let playerRequest = 0;
-const unavailableVideos = new Set();
 
 function shuffle(entries) {
   const result = [...entries];
@@ -517,175 +450,49 @@ function freezeTimer() {
   displayTimer();
 }
 
-function clearPlayer() {
-  playing = false;
-  ready = false;
-  loading = false;
-  playerRequest++;
-  preparedFor = null;
-  if (player?.destroy) player.destroy();
-  player = undefined;
-  element("video-frame").replaceChildren();
-}
-
 function stopPlayback() {
   freezeTimer();
-  clearPlayer();
+  player?.remove();
+  player = undefined;
+  element("online-media").hidden = true;
+  element("record-art").hidden = false;
 }
 
 function playbackStatus(message) {
   element("play-state").textContent = message;
-  element("play").disabled = playing || loading || current()?.status !== "open";
-  element("replay").disabled = !ready || loading || current()?.status !== "open";
+  element("play").disabled = Boolean(player) || current()?.status !== "open";
+  element("replay").disabled = !player || current()?.status !== "open";
 }
 
-function loadYouTube() {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (youtubeApi) return youtubeApi;
-  youtubeApi = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    const fail = () => {
-      window.clearTimeout(timer);
-      youtubeApi = null;
-      script.remove();
-      reject(new Error("YouTube API unavailable"));
-    };
-    const timer = window.setTimeout(fail, 9000);
-    window.onYouTubeIframeAPIReady = () => {
-      window.clearTimeout(timer);
-      resolve(window.YT);
-    };
-    script.src = "https://www.youtube.com/iframe_api";
-    script.onerror = fail;
-    document.head.append(script);
-  });
-  return youtubeApi;
-}
-
-function handleVideoError(code) {
-  if ([100, 101, 150].includes(code)) {
-    unavailableVideos.add(current().song.online.videoId);
-    freezeTimer();
-    const question = current();
-    const used = new Set([...questions.map(({song}) => song), ...question.choices]);
-    const replacement = shuffle(roundPool).find((song) => !used.has(song) && !unavailableVideos.has(song.online.videoId));
-    if (replacement) {
-      question.choices[question.choices.indexOf(question.song)] = replacement;
-      question.song = replacement;
-      question.elapsed = 0;
-      renderChoices(question);
-      renderProgress();
-      preparePlayer();
-      return;
-    }
-  }
-  clearPlayer();
-  playbackStatus("前奏暂时无法加载。请重试，或跳过这题。");
-}
-
-function onPlayerState(api, state) {
-  if (state === api.PlayerState.PLAYING) {
-    if (document.hidden) {
-      player.pauseVideo();
-      return;
-    }
-    if (activeSince === null) activeSince = performance.now();
-    playing = true;
-    loading = false;
-    playbackStatus("前奏播放中");
-  }
-  if (state === api.PlayerState.PAUSED || state === api.PlayerState.ENDED) {
-    if (loading) return;
-    playing = false;
-    playbackStatus("播放已暂停");
-  }
-}
-
-function chosenTrack() {
-  const question = current();
-  return question?.status === "open" ? question.song.online : null;
-}
-
-async function preparePlayer() {
+function playIntro() {
   const question = current();
   if (question?.status !== "open") return;
-  clearPlayer();
-  if (unavailableVideos.has(question.song.online.videoId)) {
-    handleVideoError(150);
-    return;
-  }
-  const request = playerRequest;
-  const stillCurrent = () => request === playerRequest && current() === question;
-  preparedFor = question;
-  loading = true;
-  playbackStatus("正在载入前奏…");
-  let api;
-  try { api = await loadYouTube(); }
-  catch {
-    if (stillCurrent()) {
-      clearPlayer();
-      playbackStatus("无法连接 YouTube。检查网络后点击播放重试。");
-    }
-    return;
-  }
-  if (!stillCurrent()) return;
-  const slot = document.createElement("div");
-  element("video-frame").append(slot);
-  const {videoId, seconds} = question.song.online;
-  clipStart = seconds;
-  const playerVars = {playsinline:1, controls:0, rel:0, disablekb:1};
-  if (/^https?:$/.test(location.protocol) && location.origin !== "null") playerVars.origin = location.origin;
-  player = new api.Player(slot, {
-    width:"100%",
-    height:"100%",
-    playerVars,
-    events:{
-      onReady(event) {
-        if (!stillCurrent()) return;
-        ready = true;
-        loading = false;
-        event.target.cueVideoById({videoId, startSeconds:seconds});
-        playbackStatus("点击播放前奏，开始计时。");
-      },
-      onStateChange(event) {
-        if (stillCurrent()) onPlayerState(api, event.data);
-      },
-      onError(event) {
-        if (stillCurrent()) handleVideoError(event.data);
-      },
-      onAutoplayBlocked() {
-        if (stillCurrent()) playbackStatus("请点击播放器里的播放按钮。");
-      }
-    }
+  player?.remove();
+  const {videoId, part, seconds} = question.song.online;
+  const url = new URL("https://player.bilibili.com/player.html");
+  url.search = new URLSearchParams({
+    bvid:videoId,
+    p:String(part),
+    t:String(seconds),
+    danmaku:"0",
+    poster:"0",
+    autoplay:"1"
   });
-  window.setTimeout(() => {
-    if (stillCurrent() && !ready) handleVideoError(153);
-  }, 10000);
-}
-
-function playIntro(restart = false) {
-  if (!chosenTrack()) return;
-  if (!ready || preparedFor !== current()) {
-    if (!loading) preparePlayer();
-    return;
-  }
-  const frame = element("video-frame");
-  const rect = frame.getBoundingClientRect();
-  if (Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0) < rect.height / 2) {
-    frame.scrollIntoView({block:"nearest", behavior:"instant"});
-  }
-  if (restart) player.seekTo(clipStart, true);
-  player.playVideo();
-}
-
-function loopPlayback() {
+  player = document.createElement("iframe");
+  player.src = url.href;
+  player.title = "哔哩哔哩歌曲前奏播放器";
+  player.allow = "autoplay; encrypted-media; fullscreen";
+  player.allowFullscreen = true;
+  player.referrerPolicy = "strict-origin-when-cross-origin";
+  element("video-frame").replaceChildren(player);
+  element("online-media").hidden = false;
+  element("record-art").hidden = true;
+  if (activeSince === null) activeSince = performance.now();
   displayTimer();
-  if (playing && !document.hidden && ready && player.getCurrentTime() >= clipStart + INTRO_SECONDS) {
-    player.seekTo(clipStart, true);
-  }
+  playbackStatus("如果没有声音，点一下播放器里的播放键。");
 }
 
-setInterval(loopPlayback, 100);
+setInterval(displayTimer, 250);
 
 function score() {
   return questions.filter((question) => question.status === "right").length * 10;
@@ -751,9 +558,9 @@ function renderAnswer(question) {
     note.textContent = question.song.note;
     answerBox.append(note);
   }
-  const {videoId, seconds} = question.song.online;
+  const {videoId, part, seconds} = question.song.online;
   const link = document.createElement("a");
-  link.href = "https://www.youtube.com/watch?v=" + videoId + "&t=" + seconds + "s";
+  link.href = "https://www.bilibili.com/video/" + videoId + "/?p=" + part + "&t=" + seconds;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.className = "answer-source";
@@ -770,13 +577,13 @@ function renderQuestion() {
   renderAnswer(question);
   displayTimer();
   element("question-number").textContent = "第 " + (index + 1) + " 题";
-  element("online-media").hidden = !open;
-  element("record-art").hidden = open;
+  element("online-media").hidden = true;
+  element("record-art").hidden = false;
   element("skip").hidden = !open;
   element("next").hidden = open;
   element("next").textContent = remaining ? "下一题" : "查看结果";
   element("finish").hidden = !remaining;
-  if (open) preparePlayer();
+  if (open) playbackStatus("点击播放前奏，开始计时。");
   else playbackStatus("本题播放已结束");
 }
 
@@ -843,7 +650,7 @@ element("back").addEventListener("click", goHome);
 element("start").addEventListener("click", startRound);
 element("again").addEventListener("click", startRound);
 element("play").addEventListener("click", () => playIntro());
-element("replay").addEventListener("click", () => playIntro(true));
+element("replay").addEventListener("click", () => playIntro());
 element("skip").addEventListener("click", () => answer(null));
 element("next").addEventListener("click", nextQuestion);
 element("finish").addEventListener("click", () => {
@@ -859,9 +666,9 @@ element("finish-dialog").addEventListener("close", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && player?.pauseVideo) {
-    player.pauseVideo();
-    freezeTimer();
+  if (document.hidden && player) {
+    stopPlayback();
+    playbackStatus("已暂停。点击播放继续。");
   }
 });
 
