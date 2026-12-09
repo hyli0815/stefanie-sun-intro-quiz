@@ -359,15 +359,30 @@ songCollection.forEach((title, position) => {
   onlineRecordings.set(title, {videoId:"BV1sh411g7Uz", part:position + 1, seconds:0});
 });
 
-const musicVideoCollection = [
-  [2040,"Venus"], [2679,"难得一见"], [2930,"星期一天气晴我离开你"],
-  [3186,"祝你开心"], [3640,"作战"], [3855,"随堂测验"], [4071,"Leave Me Alone"],
-  [4535,"Let's Vino"]
-];
+const musicVideoParts = [
+  "超快感|爱情证书|天黑黑|E-Lover|浓眉毛|和平|自然|终于|很好|Leave Me Alone",
+  "我要的幸福|坏天气|零缺点|开始懂了|中间地带|相信|累赘|害怕|难得一见|星期一天气晴我离开你",
+  "绿光|风筝|任性|逃亡|不是真的爱我|真的|练习|爱情字典|随堂测验|我是我",
+  "Hey Jude|Silent All These Years|橄榄树|没时间|Sometimes Love Just Ain't Enough|原来你什么都不要|That I Would Be Good|Venus|Someone|天空",
+  "就是这样|Up2U|作战|我不爱|懂事|直来直往|一样的夏天|爱从零开始|不同|眼神",
+  "我想|Leave|We Will Get There|一起走到|神奇|我不难过|永远|未完成|接下来|学会",
+  "年轻无极限|了解|休止符|没有人的方向|My Story, Your Song|这一刻|遇见|懒得去管|不能和你一起|太阳底下",
+  "全心全意|Let's Vino|Stefanie|奔|反过来走走|慢慢来|听见|同类|未知的精彩|我的爱",
+  "我也很想他|种|祝你开心|Honey Honey|第一天|另一张脸|流浪地图|梦不落|明天晴天|完美的一天",
+  "心愿|眼泪成诗|隐形人|爱情的花样|安宁|咕叽咕叽|关于|梦游|逆光|飘着",
+  "我怀念的|需要你|漩涡|180度|当冬夜渐暖|空口言|快疯了|明天的记忆|时光小偷|世说心语",
+  "是时候|愚人的国度|追|RISE|比较幸福|错觉|渴|克卜勒|尚好的青春|天使的指纹",
+  "围绕|无限大|银泰|雨还是不停地落下|RADIO|Sweet Child O' Mine|彩虹金刚|简爱|童谣1987|在，也不见",
+  "这个世界|超人类|充氧期|风衣|极美|漂浮群岛|平日快乐|天天年年|天越亮，夜越黑|跳舞的梵谷",
+  "我很愉快|半句再见|第六感|温柔|守护永恒的爱|Stay With You|雨天|余额|匿名万岁|",
+  "Tonight, I Feel Close to You",
+].join("|").split("|");
 
-for (const [seconds, title] of musicVideoCollection) {
-  onlineRecordings.set(title, {videoId:"BV1e1421b7s3", part:1, seconds});
-}
+musicVideoParts.forEach((title, position) => {
+  if (title && !onlineRecordings.has(title)) {
+    onlineRecordings.set(title, {videoId:"BV1sv41167rt", part:position + 1, seconds:0});
+  }
+});
 
 const catalog = releases.flatMap(([year, album, tracks]) =>
   tracks.split("|").map((title) => ({
