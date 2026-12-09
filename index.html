@@ -109,6 +109,9 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .audio-source{position:absolute;inset:0;min-width:320px;min-height:180px;opacity:0;pointer-events:none}
 .audio-source iframe{display:block;width:100%;height:100%;border:0}
+.audio-source.is-tappable{inset:auto;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);clip-path:circle(28px at center);opacity:.001;pointer-events:auto}
+.tap-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--bg);box-shadow:0 2px 14px #0008;pointer-events:none}
+.tap-play[hidden]{display:none}
 .play-state{margin:8px 0}
 .loop-hint{color:var(--muted);font-size:13px;margin:9px 0 0}
 .game-actions{display:flex;gap:11px;align-items:center;margin-top:23px}
@@ -159,7 +162,6 @@ dialog p{color:var(--muted);line-height:1.65}
   .record-art .vinyl{width:85px}
   .game-actions{margin-top:17px}
 }
-
   </style>
 </head>
 <body>
@@ -181,7 +183,7 @@ dialog p{color:var(--muted);line-height:1.65}
           <div><dt>100</dt><dd>满分</dd></div>
           <div><dt>60</dt><dd>及格线</dd></div>
         </dl>
-        <p class="help">每轮随机抽 50 首作题库，再从中出 10 题。点播放，听前奏猜歌。</p>
+        <p class="help">每轮从 50 首里出 10 题，包含 8 首热门歌。听录音室版前奏，选出歌名。</p>
         <button id="start" type="button" class="button primary">开始挑战</button>
       </div>
       <div class="sleeve" aria-hidden="true">
@@ -206,14 +208,16 @@ dialog p{color:var(--muted);line-height:1.65}
         </section>
         <aside class="player">
           <div class="player-top"><span>前奏播放器</span><time id="timer" aria-label="本题用时">00:00</time></div>
-          <div id="record-art" class="record-art" aria-hidden="true">
-            <div class="vinyl"><div class="vinyl-label"></div></div>
-            <div id="audio-source" class="audio-source" inert></div>
+          <div id="record-art" class="record-art">
+            <div class="vinyl" aria-hidden="true"><div class="vinyl-label"></div></div>
+            <span id="tap-play" class="tap-play" aria-hidden="true" hidden>▶</span>
+            <div id="audio-source" class="audio-source" aria-hidden="true" inert></div>
           </div>
           <p id="play-state" class="play-state" role="status"></p>
           <div class="play-controls">
             <button id="play" class="button primary" type="button">播放前奏</button>
             <button id="replay" class="button subtle" type="button">从头重听</button>
+            <button id="manual-play" class="button subtle" type="button" hidden>点按播放</button>
           </div>
           <p class="loop-hint">作答或换题时自动停播</p>
         </aside>
@@ -345,59 +349,87 @@ const trackNotes = {
   "飞瀑而下":"2026 年发行的单曲，英文歌名是 Brace, Brace。"
 };
 
+const popularTitles = new Set([
+  "我不难过", "我怀念的", "遇见", "开始懂了", "天黑黑", "绿光", "逆光",
+  "雨天", "第一天", "克卜勒", "我要的幸福", "当冬夜渐暖", "风筝", "超快感",
+  "眼泪成诗", "我也很想他", "完美的一天", "神奇", "同类", "任性", "爱情证书",
+  "原点", "咕叽咕叽", "半句再见", "跳舞的梵谷", "风衣", "尚好的青春", "逃亡",
+  "愚人的国度", "我的爱", "奔", "这一刻", "害怕", "隐形人", "需要你",
+  "日落", "样子", "飞瀑而下", "温柔",
+]);
+
+// Each number is the source video's part number, starting at 1.
+const studioCollections = [
+  ["BV1Mu411j7sX", [
+    [1, "我怀念的"], [2, "开始懂了"], [3, "遇见"], [4, "逆光"], [5, "第一天"],
+    [6, "克卜勒"], [7, "渴"], [8, "绿光"], [9, "咕叽咕叽"], [10, "180度"],
+    [11, "眼泪成诗"], [12, "Hey Jude"], [13, "跳舞的梵谷"], [14, "Honey Honey"], [15, "尚好的青春"],
+    [16, "RADIO"], [17, "终于"], [18, "Silent All These Years"], [19, "愚人的国度"], [20, "这一刻"],
+    [21, "爱从零开始"], [22, "雨还是不停地落下"], [23, "爱情证书"], [24, "我也很想他"], [25, "爱情字典"],
+    [26, "安宁"], [27, "当冬夜渐暖"], [28, "错觉"], [29, "超快感"], [30, "彩虹金刚"],
+    [31, "不是真的爱我"], [32, "比较幸福"], [33, "奔"], [34, "半句再见"], [35, "第六感"],
+    [36, "懂事"], [37, "Leave"], [38, "风衣"], [39, "风筝"], [40, "感动每一刻"],
+    [41, "橄榄树"], [42, "简爱"], [43, "极美"], [44, "坏天气"], [45, "很好"],
+    [46, "和平"], [47, "害怕"], [48, "关于"], [49, "懒得去管"], [50, "了解"],
+    [51, "累赘"], [52, "练习"], [53, "零缺点"], [54, "另一张脸"], [55, "年轻无极限"],
+    [56, "匿名万岁"], [57, "木兰情"], [58, "明天的记忆"], [59, "梦不落"], [60, "没有人的方向"],
+    [61, "任性"], [62, "擒光"], [63, "平日快乐"], [64, "漂浮群岛"], [65, "飘着"],
+    [66, "浓眉毛"], [68, "逃亡"], [69, "星期一天气晴我离开你"], [71, "守护永恒的爱"], [72, "Venus"],
+    [73, "世说心语"], [74, "世界终结前一天"], [75, "时光小偷"], [76, "神奇"], [77, "天黑黑"],
+    [78, "天空"], [79, "天使的指纹"], [80, "天越亮，夜越黑"], [81, "同类"], [82, "一样的夏天"],
+    [83, "完美的一天"], [84, "围绕"], [85, "心愿"], [86, "我的爱"], [87, "我不难过"],
+    [88, "我不爱"], [89, "未完成"], [90, "休止符"], [91, "需要你"], [92, "学会"],
+    [94, "一起走到"], [95, "银泰"], [96, "原点"], [97, "雨天"], [98, "隐形人"],
+    [99, "原来你什么都不要"], [100, "真的"],
+  ]],
+  ["BV1sh411g7Uz", [
+    [13, "不能和你一起"], [17, "我要的幸福"], [19, "太阳底下"], [20, "梦想天空"], [35, "E-Lover"],
+    [41, "Tonight, I Feel Close to You"], [46, "直来直往"], [48, "永远"], [49, "眼神"],
+  ]],
+  ["BV1JB421r7Kz", [
+    [4, "样子"], [19, "漩涡"], [28, "听见"], [29, "自然"], [34, "没时间"],
+    [35, "中间地带"], [36, "接下来"], [38, "充氧期"], [39, "我想"], [41, "反过来走走"],
+    [42, "慢慢来"], [43, "Up2u"], [49, "作战"], [52, "Leave Me Alone"], [53, "超人类"],
+    [59, "My Story, Your Song"], [61, "流浪地图"], [66, "我很愉快"], [68, "追"], [70, "祝你开心"],
+    [76, "空口言"], [82, "在，也不见"], [95, "天天年年"], [100, "相信"], [125, "最后之后"],
+    [132, "余额"],
+  ]],
+  ["BV1CBArzEEZh", [
+    [1, "飞瀑而下"],
+  ]],
+  ["BV1tywJeaELz", [
+    [1, "日落"],
+  ]],
+  ["BV1J841177n3", [
+    [10, "温柔"], [49, "无限大"], [67, "明天晴天"], [70, "Stefanie"], [75, "爱情的花样"],
+    [78, "随堂测验"], [86, "就是这样"], [88, "不同"], [91, "难得一见"], [106, "Someone"],
+    [113, "种"], [116, "我是我"], [118, "Sometimes Love Just Ain't Enough"], [119, "That I Would Be Good"], [120, "We Will Get There"],
+    [128, "全心全意"], [132, "Let's Vino"], [133, "未知的精彩"], [135, "梦游"], [143, "快疯了"],
+  ]],
+];
+
 const onlineRecordings = new Map();
-
-const songCollection = (
-  "开始懂了|我怀念的|遇见|逆光|我不难过|天黑黑|绿光|克卜勒|当冬夜渐暖|年轻无极限|" +
-  "眼泪成诗|爱情证书|不能和你一起|橄榄树|完美的一天|害怕|我要的幸福|懒得去管|太阳底下|梦想天空|" +
-  "雨天|Hey Jude|超快感|和平|爱从零开始|第一天|浓眉毛|我也很想他|咕叽咕叽|坏天气|" +
-  "零缺点|神奇|风筝|这一刻|E-Lover|很好|未完成|Honey Honey|不是真的爱我|原来你什么都不要|" +
-  "Tonight, I Feel Close to You|终于|愚人的国度|180度|真的|直来直往|天空|永远|眼神|奔"
-).split("|");
-
-songCollection.forEach((title, position) => {
-  onlineRecordings.set(title, {videoId:"BV1sh411g7Uz", part:position + 1, seconds:0});
-});
-
-const musicVideoParts = [
-  "超快感|爱情证书|天黑黑|E-Lover|浓眉毛|和平|自然|终于|很好|Leave Me Alone",
-  "我要的幸福|坏天气|零缺点|开始懂了|中间地带|相信|累赘|害怕|难得一见|星期一天气晴我离开你",
-  "绿光|风筝|任性|逃亡|不是真的爱我|真的|练习|爱情字典|随堂测验|我是我",
-  "Hey Jude|Silent All These Years|橄榄树|没时间|Sometimes Love Just Ain't Enough|原来你什么都不要|That I Would Be Good|Venus|Someone|天空",
-  "就是这样|Up2U|作战|我不爱|懂事|直来直往|一样的夏天|爱从零开始|不同|眼神",
-  "我想|Leave|We Will Get There|一起走到|神奇|我不难过|永远|未完成|接下来|学会",
-  "年轻无极限|了解|休止符|没有人的方向|My Story, Your Song|这一刻|遇见|懒得去管|不能和你一起|太阳底下",
-  "全心全意|Let's Vino|Stefanie|奔|反过来走走|慢慢来|听见|同类|未知的精彩|我的爱",
-  "我也很想他|种|祝你开心|Honey Honey|第一天|另一张脸|流浪地图|梦不落|明天晴天|完美的一天",
-  "心愿|眼泪成诗|隐形人|爱情的花样|安宁|咕叽咕叽|关于|梦游|逆光|飘着",
-  "我怀念的|需要你|漩涡|180度|当冬夜渐暖|空口言|快疯了|明天的记忆|时光小偷|世说心语",
-  "是时候|愚人的国度|追|RISE|比较幸福|错觉|渴|克卜勒|尚好的青春|天使的指纹",
-  "围绕|无限大|银泰|雨还是不停地落下|RADIO|Sweet Child O' Mine|彩虹金刚|简爱|童谣1987|在，也不见",
-  "这个世界|超人类|充氧期|风衣|极美|漂浮群岛|平日快乐|天天年年|天越亮，夜越黑|跳舞的梵谷",
-  "我很愉快|半句再见|第六感|温柔|守护永恒的爱|Stay With You|雨天|余额|匿名万岁|",
-  "Tonight, I Feel Close to You",
-].join("|").split("|");
-
-musicVideoParts.forEach((title, position) => {
-  if (title && !onlineRecordings.has(title)) {
-    onlineRecordings.set(title, {videoId:"BV1sv41167rt", part:position + 1, seconds:0});
+for (const [videoId, parts] of studioCollections) {
+  for (const [part, title] of parts) {
+    onlineRecordings.set(title, {videoId, part, seconds:0});
   }
-});
+}
 
 const catalog = releases.flatMap(([year, album, tracks]) =>
   tracks.split("|").map((title) => ({
     title, album, year,
     aliases: alternateTitles[title] || [],
     note: trackNotes[title] || "",
+    popular: popularTitles.has(title),
     online: onlineRecordings.get(title)
   }))
 );
-
 
 "use strict";
 
 const QUESTION_COUNT = 10;
 const POOL_SIZE = 50;
+const POPULAR_QUESTION_COUNT = 8;
 const LETTERS = "ABCD";
 
 const element = (id) => document.getElementById(id);
@@ -408,6 +440,7 @@ let index = 0;
 let screen = "setup";
 let activeSince = null;
 let player;
+let useTouchPlayer = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function shuffle(entries) {
   const result = [...entries];
@@ -419,7 +452,7 @@ function shuffle(entries) {
 }
 
 function makeRound(pool) {
-  return pool.slice(0, QUESTION_COUNT).map((song) => ({
+  return shuffle(pool.slice(0, QUESTION_COUNT)).map((song) => ({
     song,
     choices: shuffle([song, ...shuffle(pool.filter((entry) => entry !== song)).slice(0, 3)]),
     selected: null,
@@ -438,7 +471,14 @@ function current() {
 }
 
 function startRound() {
-  roundPool = shuffle(playable).slice(0, POOL_SIZE);
+  const featured = shuffle(playable.filter((song) => song.popular));
+  const other = shuffle(playable.filter((song) => !song.popular));
+  const roundSongs = [
+    ...featured.slice(0, POPULAR_QUESTION_COUNT),
+    ...other.slice(0, QUESTION_COUNT - POPULAR_QUESTION_COUNT)
+  ];
+  const distractors = shuffle(playable.filter((song) => !roundSongs.includes(song)));
+  roundPool = [...roundSongs, ...distractors.slice(0, POOL_SIZE - roundSongs.length)];
   questions = makeRound(roundPool);
   index = 0;
   show("game");
@@ -470,6 +510,10 @@ function stopPlayback() {
   player?.remove();
   player = undefined;
   element("record-art").classList.remove("is-playing");
+  element("audio-source").classList.remove("is-tappable");
+  element("audio-source").inert = true;
+  element("audio-source").setAttribute("aria-hidden", "true");
+  element("tap-play").hidden = true;
 }
 
 function playbackStatus(message) {
@@ -478,6 +522,7 @@ function playbackStatus(message) {
   element("play").textContent = player ? "停止播放" : "播放前奏";
   element("play").disabled = !open;
   element("replay").disabled = !open || !player;
+  element("manual-play").hidden = !open || !player || useTouchPlayer;
 }
 
 function playIntro() {
@@ -485,27 +530,50 @@ function playIntro() {
   if (question?.status !== "open") return;
   player?.remove();
   const {videoId, part, seconds} = question.song.online;
-  const url = new URL("https://player.bilibili.com/player.html");
+  const url = new URL(useTouchPlayer
+    ? "https://www.bilibili.com/blackboard/html5mobileplayer.html"
+    : "https://player.bilibili.com/player.html");
   url.search = new URLSearchParams({
     bvid:videoId,
     p:String(part),
     t:String(seconds),
     danmaku:"0",
     poster:"0",
-    muted:"0",
-    autoplay:"1"
+    muted:"0"
   });
-  player = document.createElement("iframe");
-  player.src = url.href;
-  player.title = "前奏音源";
-  player.tabIndex = -1;
-  player.allow = "autoplay";
-  player.referrerPolicy = "strict-origin-when-cross-origin";
-  element("audio-source").replaceChildren(player);
-  element("record-art").classList.add("is-playing");
+  if (useTouchPlayer) {
+    url.searchParams.set("hideCoverInfo", "1");
+    url.searchParams.set("noFullScreenButton", "1");
+  } else {
+    url.searchParams.set("autoplay", "1");
+  }
+  const frame = document.createElement("iframe");
+  frame.src = url.href;
+  frame.title = "前奏音源";
+  frame.tabIndex = useTouchPlayer ? 0 : -1;
+  frame.allow = useTouchPlayer ? "fullscreen 'none'" : "autoplay";
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+  player = frame;
+  const source = element("audio-source");
+  source.classList.toggle("is-tappable", useTouchPlayer);
+  source.inert = true;
+  source.setAttribute("aria-hidden", "true");
+  element("tap-play").hidden = true;
+  element("record-art").classList.toggle("is-playing", !useTouchPlayer);
+  if (useTouchPlayer) {
+    frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
+    frame.addEventListener("load", () => {
+      if (player !== frame) return;
+      source.inert = false;
+      source.setAttribute("aria-hidden", "false");
+      element("tap-play").hidden = false;
+      playbackStatus("点唱片中央的 ▶ 播放或暂停。");
+    }, {once:true});
+  }
+  source.replaceChildren(frame);
   if (activeSince === null) activeSince = performance.now();
   displayTimer();
-  playbackStatus("没听到声音时，可以点从头重听。");
+  playbackStatus(useTouchPlayer ? "正在加载前奏…" : "没听到声音时，可以用点按播放。");
 }
 
 setInterval(displayTimer, 250);
@@ -580,7 +648,7 @@ function renderAnswer(question) {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.className = "answer-source";
-  link.textContent = "打开原视频";
+  link.textContent = "听完整录音";
   answerBox.append(link);
 }
 
@@ -672,6 +740,10 @@ element("play").addEventListener("click", () => {
   }
 });
 element("replay").addEventListener("click", () => playIntro());
+element("manual-play").addEventListener("click", () => {
+  useTouchPlayer = true;
+  playIntro();
+});
 element("skip").addEventListener("click", () => answer(null));
 element("next").addEventListener("click", nextQuestion);
 element("finish").addEventListener("click", () => {
@@ -703,7 +775,6 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   answer(current().choices[position]);
 });
-
   </script>
 </body>
 </html>
