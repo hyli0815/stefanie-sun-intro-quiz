@@ -102,13 +102,13 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 .player{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:19px}
 .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);margin-bottom:14px}
 .player-top time{color:var(--accent);font:700 24px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
-.record-art{height:213px;display:grid;place-items:center;background:radial-gradient(ellipse at 52% 100%,#9e4865,#382742 73%);border-radius:13px;margin-bottom:12px;overflow:hidden}
+.record-art{position:relative;height:213px;display:grid;place-items:center;background:radial-gradient(ellipse at 52% 100%,#9e4865,#382742 73%);border-radius:13px;margin-bottom:12px;overflow:hidden}
 .record-art .vinyl{width:155px}
 .record-art.is-playing .vinyl{animation:turn 8s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.video-frame{height:max(200px, min(52vw, 238px));background:#120e16;border-radius:10px;overflow:hidden}
-.video-frame iframe,.video-frame>div{width:100%;height:100%;border:0}
+.audio-source{position:absolute;inset:0;min-width:320px;min-height:180px;opacity:0;pointer-events:none}
+.audio-source iframe{display:block;width:100%;height:100%;border:0}
 .play-state{margin:8px 0}
 .loop-hint{color:var(--muted);font-size:13px;margin:9px 0 0}
 .game-actions{display:flex;gap:11px;align-items:center;margin-top:23px}
@@ -181,7 +181,7 @@ dialog p{color:var(--muted);line-height:1.65}
           <div><dt>100</dt><dd>满分</dd></div>
           <div><dt>60</dt><dd>及格线</dd></div>
         </dl>
-        <p class="help">每轮随机抽 50 首作题库，再从中出 10 题。前奏通过哔哩哔哩播放器播放。</p>
+        <p class="help">每轮随机抽 50 首作题库，再从中出 10 题。点播放，听前奏猜歌。</p>
         <button id="start" type="button" class="button primary">开始挑战</button>
       </div>
       <div class="sleeve" aria-hidden="true">
@@ -206,9 +206,9 @@ dialog p{color:var(--muted);line-height:1.65}
         </section>
         <aside class="player">
           <div class="player-top"><span>前奏播放器</span><time id="timer" aria-label="本题用时">00:00</time></div>
-          <div id="record-art" class="record-art" aria-hidden="true"><div class="vinyl"><div class="vinyl-label"></div></div></div>
-          <div id="online-media" hidden>
-            <div id="video-frame" class="video-frame"></div>
+          <div id="record-art" class="record-art" aria-hidden="true">
+            <div class="vinyl"><div class="vinyl-label"></div></div>
+            <div id="audio-source" class="audio-source" inert></div>
           </div>
           <p id="play-state" class="play-state" role="status"></p>
           <div class="play-controls">
@@ -469,14 +469,15 @@ function stopPlayback() {
   freezeTimer();
   player?.remove();
   player = undefined;
-  element("online-media").hidden = true;
-  element("record-art").hidden = false;
+  element("record-art").classList.remove("is-playing");
 }
 
 function playbackStatus(message) {
+  const open = current()?.status === "open";
   element("play-state").textContent = message;
-  element("play").disabled = Boolean(player) || current()?.status !== "open";
-  element("replay").disabled = !player || current()?.status !== "open";
+  element("play").textContent = player ? "停止播放" : "播放前奏";
+  element("play").disabled = !open;
+  element("replay").disabled = !open || !player;
 }
 
 function playIntro() {
@@ -491,20 +492,20 @@ function playIntro() {
     t:String(seconds),
     danmaku:"0",
     poster:"0",
+    muted:"0",
     autoplay:"1"
   });
   player = document.createElement("iframe");
   player.src = url.href;
-  player.title = "哔哩哔哩歌曲前奏播放器";
-  player.allow = "autoplay; encrypted-media; fullscreen";
-  player.allowFullscreen = true;
+  player.title = "前奏音源";
+  player.tabIndex = -1;
+  player.allow = "autoplay";
   player.referrerPolicy = "strict-origin-when-cross-origin";
-  element("video-frame").replaceChildren(player);
-  element("online-media").hidden = false;
-  element("record-art").hidden = true;
+  element("audio-source").replaceChildren(player);
+  element("record-art").classList.add("is-playing");
   if (activeSince === null) activeSince = performance.now();
   displayTimer();
-  playbackStatus("如果没有声音，点一下播放器里的播放键。");
+  playbackStatus("没听到声音时，可以点从头重听。");
 }
 
 setInterval(displayTimer, 250);
@@ -592,8 +593,6 @@ function renderQuestion() {
   renderAnswer(question);
   displayTimer();
   element("question-number").textContent = "第 " + (index + 1) + " 题";
-  element("online-media").hidden = true;
-  element("record-art").hidden = false;
   element("skip").hidden = !open;
   element("next").hidden = open;
   element("next").textContent = remaining ? "下一题" : "查看结果";
@@ -664,7 +663,14 @@ element("home").addEventListener("click", goHome);
 element("back").addEventListener("click", goHome);
 element("start").addEventListener("click", startRound);
 element("again").addEventListener("click", startRound);
-element("play").addEventListener("click", () => playIntro());
+element("play").addEventListener("click", () => {
+  if (player) {
+    stopPlayback();
+    playbackStatus("已停止。点击播放可从头听。");
+  } else {
+    playIntro();
+  }
+});
 element("replay").addEventListener("click", () => playIntro());
 element("skip").addEventListener("click", () => answer(null));
 element("next").addEventListener("click", nextQuestion);
