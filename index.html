@@ -52,7 +52,7 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 .rules div:last-child{border:0}
 .rules dt{font:bold 28px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
 .rules dd{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:nowrap}
-.help,.play-state{font-size:14px;color:var(--muted);line-height:1.65}
+.help{font-size:14px;color:var(--muted);line-height:1.65}
 .help{margin-bottom:16px}
 .play-controls,.result-actions{display:flex;gap:10px;flex-wrap:wrap}
 .answer-source{display:inline-block;margin-top:6px;font-size:14px;color:var(--muted)}
@@ -101,7 +101,7 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 .answer p+p{margin-top:4px}
 .player{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:19px}
 .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);margin-bottom:14px}
-.player-top time{color:var(--accent);font:700 24px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.play-state{color:var(--accent);letter-spacing:normal;font-size:16px}
 .record-art{position:relative;height:213px;display:grid;place-items:center;background:radial-gradient(ellipse at 52% 100%,#9e4865,#382742 73%);border-radius:13px;margin-bottom:12px;overflow:hidden}
 .record-art .vinyl{width:155px}
 .record-art.is-playing .vinyl{animation:turn 8s linear infinite}
@@ -109,10 +109,6 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .audio-source{position:absolute;inset:0;min-width:320px;min-height:180px;opacity:0;pointer-events:none}
 .audio-source iframe{display:block;width:100%;height:100%;border:0}
-.audio-source.is-tappable{inset:auto;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);clip-path:circle(28px at center);opacity:.001;pointer-events:auto}
-.tap-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--bg);box-shadow:0 2px 14px #0008;pointer-events:none}
-.tap-play[hidden]{display:none}
-.play-state{margin:8px 0}
 .loop-hint{color:var(--muted);font-size:13px;margin:9px 0 0}
 .game-actions{display:flex;gap:11px;align-items:center;margin-top:23px}
 #finish{margin-left:auto}
@@ -207,17 +203,14 @@ dialog p{color:var(--muted);line-height:1.65}
           <section id="answer" class="answer" aria-live="polite" hidden></section>
         </section>
         <aside class="player">
-          <div class="player-top"><span>前奏播放器</span><time id="timer" aria-label="本题用时">00:00</time></div>
+          <div class="player-top"><span>前奏播放器</span><span id="play-state" class="play-state" role="status">待播放</span></div>
           <div id="record-art" class="record-art">
             <div class="vinyl" aria-hidden="true"><div class="vinyl-label"></div></div>
-            <span id="tap-play" class="tap-play" aria-hidden="true" hidden>▶</span>
             <div id="audio-source" class="audio-source" aria-hidden="true" inert></div>
           </div>
-          <p id="play-state" class="play-state" role="status"></p>
           <div class="play-controls">
             <button id="play" class="button primary" type="button">播放前奏</button>
             <button id="replay" class="button subtle" type="button">从头重听</button>
-            <button id="manual-play" class="button subtle" type="button" hidden>点按播放</button>
           </div>
           <p class="loop-hint">作答或换题时自动停播</p>
         </aside>
@@ -438,9 +431,7 @@ let questions = [];
 let roundPool = [];
 let index = 0;
 let screen = "setup";
-let activeSince = null;
 let player;
-let useTouchPlayer = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 function shuffle(entries) {
   const result = [...entries];
@@ -456,8 +447,7 @@ function makeRound(pool) {
     song,
     choices: shuffle([song, ...shuffle(pool.filter((entry) => entry !== song)).slice(0, 3)]),
     selected: null,
-    status: "open",
-    elapsed: 0
+    status: "open"
   }));
 }
 
@@ -471,6 +461,7 @@ function current() {
 }
 
 function startRound() {
+  stopPlayback();
   const featured = shuffle(playable.filter((song) => song.popular));
   const other = shuffle(playable.filter((song) => !song.popular));
   const roundSongs = [
@@ -486,97 +477,54 @@ function startRound() {
   element("question-title").focus({preventScroll:true});
 }
 
-function formatTime(millis) {
-  const seconds = Math.floor(millis / 1000);
-  return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
-}
-
-function displayTimer() {
-  const question = current();
-  if (!question) return;
-  const elapsed = question.elapsed + (activeSince === null ? 0 : performance.now() - activeSince);
-  const display = formatTime(elapsed);
-  if (element("timer").textContent !== display) element("timer").textContent = display;
-}
-
-function freezeTimer() {
-  if (current() && activeSince !== null) current().elapsed += performance.now() - activeSince;
-  activeSince = null;
-  displayTimer();
-}
-
 function stopPlayback() {
-  freezeTimer();
-  player?.remove();
+  const previous = player;
   player = undefined;
+  if (previous) previous.remove();
+  element("audio-source").replaceChildren();
   element("record-art").classList.remove("is-playing");
-  element("audio-source").classList.remove("is-tappable");
-  element("audio-source").inert = true;
-  element("audio-source").setAttribute("aria-hidden", "true");
-  element("tap-play").hidden = true;
 }
 
-function playbackStatus(message) {
+function playbackStatus(status) {
   const open = current()?.status === "open";
-  element("play-state").textContent = message;
-  element("play").textContent = player ? "停止播放" : "播放前奏";
+  element("play-state").hidden = !open;
+  element("play-state").textContent = status;
+  element("play").textContent = player ? "暂停播放" : "播放前奏";
   element("play").disabled = !open;
-  element("replay").disabled = !open || !player;
-  element("manual-play").hidden = !open || !player || useTouchPlayer;
+  element("replay").disabled = !open || (!player && status !== "暂停");
+  element("record-art").classList.toggle("is-playing", status === "正在播放");
 }
 
 function playIntro() {
   const question = current();
   if (question?.status !== "open") return;
-  player?.remove();
+  stopPlayback();
   const {videoId, part, seconds} = question.song.online;
-  const url = new URL(useTouchPlayer
-    ? "https://www.bilibili.com/blackboard/html5mobileplayer.html"
-    : "https://player.bilibili.com/player.html");
+  const url = new URL("https://player.bilibili.com/player.html");
   url.search = new URLSearchParams({
     bvid:videoId,
     p:String(part),
     t:String(seconds),
     danmaku:"0",
     poster:"0",
-    muted:"0"
+    muted:"0",
+    autoplay:"1"
   });
-  if (useTouchPlayer) {
-    url.searchParams.set("hideCoverInfo", "1");
-    url.searchParams.set("noFullScreenButton", "1");
-  } else {
-    url.searchParams.set("autoplay", "1");
-  }
   const frame = document.createElement("iframe");
-  frame.src = url.href;
   frame.title = "前奏音源";
-  frame.tabIndex = useTouchPlayer ? 0 : -1;
-  frame.allow = useTouchPlayer ? "fullscreen 'none'" : "autoplay";
+  frame.tabIndex = -1;
+  frame.allow = "autoplay; fullscreen 'none'; picture-in-picture 'none'";
   frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.setAttribute("aria-hidden", "true");
+  frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
+  frame.addEventListener("load", () => {
+    if (player === frame) playbackStatus("正在播放");
+  }, {once:true});
+  frame.src = url.href;
   player = frame;
-  const source = element("audio-source");
-  source.classList.toggle("is-tappable", useTouchPlayer);
-  source.inert = true;
-  source.setAttribute("aria-hidden", "true");
-  element("tap-play").hidden = true;
-  element("record-art").classList.toggle("is-playing", !useTouchPlayer);
-  if (useTouchPlayer) {
-    frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
-    frame.addEventListener("load", () => {
-      if (player !== frame) return;
-      source.inert = false;
-      source.setAttribute("aria-hidden", "false");
-      element("tap-play").hidden = false;
-      playbackStatus("点唱片中央的 ▶ 播放或暂停。");
-    }, {once:true});
-  }
-  source.replaceChildren(frame);
-  if (activeSince === null) activeSince = performance.now();
-  displayTimer();
-  playbackStatus(useTouchPlayer ? "正在加载前奏…" : "没听到声音时，可以用点按播放。");
+  element("audio-source").replaceChildren(frame);
+  playbackStatus("待播放");
 }
-
-setInterval(displayTimer, 250);
 
 function score() {
   return questions.filter((question) => question.status === "right").length * 10;
@@ -659,14 +607,12 @@ function renderQuestion() {
   renderProgress();
   renderChoices(question);
   renderAnswer(question);
-  displayTimer();
   element("question-number").textContent = "第 " + (index + 1) + " 题";
   element("skip").hidden = !open;
   element("next").hidden = open;
   element("next").textContent = remaining ? "下一题" : "查看结果";
   element("finish").hidden = !remaining;
-  if (open) playbackStatus("点击播放前奏，开始计时。");
-  else playbackStatus("本题播放已结束");
+  playbackStatus("待播放");
 }
 
 function moveTo(position) {
@@ -701,10 +647,9 @@ function showResults() {
   const right = points / 10;
   const wrong = questions.filter((question) => question.status === "wrong").length;
   const unanswered = questions.length - right - wrong;
-  const time = questions.reduce((total, question) => total + question.elapsed, 0);
   element("result-status").textContent = points >= 60 ? "挑战及格" : "未达及格线";
   element("final-score").textContent = points;
-  element("result-details").textContent = "答对 " + right + " 题 · 答错 " + wrong + " 题 · 跳过或未答 " + unanswered + " 题 · 总用时 " + formatTime(time);
+  element("result-details").textContent = "答对 " + right + " 题 · 答错 " + wrong + " 题 · 跳过或未答 " + unanswered + " 题";
   element("review-list").replaceChildren(...questions.map((question, position) => {
     const entry = document.createElement("li");
     const number = document.createElement("span");
@@ -734,16 +679,12 @@ element("again").addEventListener("click", startRound);
 element("play").addEventListener("click", () => {
   if (player) {
     stopPlayback();
-    playbackStatus("已停止。点击播放可从头听。");
+    playbackStatus("暂停");
   } else {
     playIntro();
   }
 });
 element("replay").addEventListener("click", () => playIntro());
-element("manual-play").addEventListener("click", () => {
-  useTouchPlayer = true;
-  playIntro();
-});
 element("skip").addEventListener("click", () => answer(null));
 element("next").addEventListener("click", nextQuestion);
 element("finish").addEventListener("click", () => {
@@ -761,8 +702,14 @@ element("finish-dialog").addEventListener("close", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && player) {
     stopPlayback();
-    playbackStatus("已暂停。点击播放继续。");
+    playbackStatus("暂停");
   }
+});
+
+window.addEventListener("pagehide", () => {
+  if (!player) return;
+  stopPlayback();
+  playbackStatus("暂停");
 });
 
 document.addEventListener("keydown", (event) => {
@@ -778,4 +725,3 @@ document.addEventListener("keydown", (event) => {
   </script>
 </body>
 </html>
-
