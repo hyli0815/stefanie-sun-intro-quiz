@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="孙燕姿歌曲前奏猜歌挑战。听前奏，选歌名，10 题计分。">
+  <meta name="theme-color" content="#19121d">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>孙燕姿前奏猜歌挑战</title>
+  <style>
+@charset "UTF-8";
+:root{
+  color-scheme:dark;
+  --bg:#19121d;
+  --surface:#251b2b;
+  --line:#433449;
+  --ink:#fff5eb;
+  --muted:#c6b7ca;
+  --accent:#ff916e;
+  --accent-ink:#2b1425;
+  --good:#b9e7ae;
+  --bad:#ffaba9;
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 17% 0%,#2b1a2d 0,transparent 52%),var(--bg);min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid #ffd5af;outline-offset:4px}
+a{color:inherit;text-underline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 80px));margin-inline:auto}
+.site-header{height:81px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:13px;padding:0;color:var(--ink);border:0;background:none;font-weight:750;font-size:16px}
+.brand-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:2px;background:var(--accent)}
+.brand-icon i{display:block;width:2px;height:10px;background:var(--accent-ink);border-radius:4px}
+.brand-icon i:nth-child(2),.brand-icon i:nth-child(4){height:15px}
+.brand-icon i:nth-child(3){height:20px}
+.artist,.eyebrow,.sleeve-bottom,.player-top{letter-spacing:.13em;font-size:14px;font-weight:750}
+.artist{color:var(--muted);font-family:Arial,sans-serif;letter-spacing:.23em}
+main{padding-block:50px 46px}
+.layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);align-items:center;gap:70px}
+.eyebrow{color:var(--accent);margin:0 0 13px}
+h1,h2,p{margin-top:0}
+h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margin-bottom:21px}
+.intro h1 span{display:block;color:var(--accent)}
+.lead{font-size:18px;color:var(--muted);line-height:1.7;margin-bottom:26px}
+.rules{display:flex;gap:0;margin:0 0 25px;padding:17px 0;border-block:1px solid var(--line)}
+.rules div{padding:0 24px;border-right:1px solid var(--line)}
+.rules div:first-child{padding-left:0}
+.rules div:last-child{border:0}
+.rules dt{font:bold 28px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.rules dd{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:nowrap}
+.help,.play-state{font-size:14px;color:var(--muted);line-height:1.65}
+.help{margin-bottom:16px}
+.play-controls,.result-actions{display:flex;gap:10px;flex-wrap:wrap}
+.answer-source{display:inline-block;margin-top:6px;font-size:14px;color:var(--muted)}
+.button{min-height:45px;padding:10px 17px;border-radius:12px;font-weight:750;border:1px solid transparent;transition:background .17s,border-color .17s}
+.button.primary{background:var(--accent);color:var(--accent-ink)}
+.button.primary:hover{background:#ffad89}
+.button.primary:disabled{opacity:.45}
+.button.subtle{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.button.subtle:hover{border-color:#a1799e}
+.button.subtle:disabled{opacity:.5}
+#start{min-width:160px}
+.sleeve{position:relative;display:grid;place-items:center;aspect-ratio:1 / 1;background:repeating-linear-gradient(0deg,#652a4b0d 0 1px,transparent 1px 4px),linear-gradient(155deg,#e05157 1%,#f27a57 37%,#ff9f68 75%,#f9bd80);border-radius:26px;box-shadow:0 24px 72px #100a136b;isolation:isolate;overflow:hidden}
+.sleeve:after{content:"";position:absolute;inset:16px;border:1px solid #3f1b3f55;border-radius:17px;pointer-events:none}
+.sleeve-top,.sleeve-bottom{position:absolute;left:30px;right:30px;display:flex;justify-content:space-between;align-items:center;z-index:1;color:#351833}
+.sleeve-top{top:30px;align-items:flex-start;font:900 clamp(24px,4.2vw,54px)/.85 Arial,sans-serif;letter-spacing:-.07em}
+.sleeve-bottom{bottom:28px}
+.stereo{font-size:24px;border:1px solid #3f1b3f88;padding:5px 10px;border-radius:50%;line-height:1}
+.vinyl{width:64%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(from 40deg,#633e6055,#1b152100 15%,#b17a9b50 19%,#25182700 30%,#1c151c00 57%,#a8729855 68%,#25182700 70%,#24172500 87%,#80527855),repeating-radial-gradient(circle,#211724 0 3px,#302333 3px 4px,#211724 4px 7px);box-shadow:10px 16px 28px #38172f66,inset 0 0 0 3px #231827}
+.sleeve .vinyl{translate:5% 6%}
+.vinyl-label{width:35%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#251722 0 6%,transparent 6.9% 62%,#3c24415c 63% 64%,transparent 65%),conic-gradient(from 30deg,#f7c087,#f18868,#9a3d63,#f7c087);box-shadow:inset 0 0 0 3px #b05366,0 0 0 2px #25182b}
+.game-meta{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:25px;border-bottom:1px solid var(--line);padding-bottom:21px;margin-bottom:30px}
+.game-meta .eyebrow{margin-bottom:4px}
+.progress-number,.score strong{font:700 29px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.score{text-align:right;white-space:nowrap}
+.score span{font-size:14px;color:var(--muted);display:block}
+.jumps{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.jump{color:var(--muted);border:1px solid var(--line);border-radius:9px;background:var(--surface);min-width:36px;min-height:36px}
+.jump[aria-current="step"]{border-color:var(--accent);color:var(--ink)}
+.jump[data-state="right"]{color:var(--good)}
+.jump[data-state="wrong"]{color:var(--bad)}
+.jump[data-state="skip"]{border-style:dashed}
+.game-layout{align-items:start;gap:48px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.question h1{font-size:clamp(35px,5.2vw,67px);margin-bottom:12px}
+.question-help{margin-bottom:19px}
+.choices{display:grid;gap:10px}
+.choice{text-align:left;min-height:56px;display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:9px 14px;font-weight:750}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice-key{background:#392d40;color:#e9d7e5;display:grid;place-items:center;width:31px;height:31px;border-radius:8px;flex-shrink:0;font:700 15px Arial,sans-serif}
+.choice-state{margin-left:auto;font-size:13px}
+.choice[data-state="right"]{background:#29302a;border-color:#7ba477;color:var(--good)}
+.choice[data-state="wrong"]{background:#3c252f;border-color:#965d68;color:var(--bad)}
+.answer{margin-top:15px;padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.answer h2{font-size:17px;margin:0 0 6px}
+.answer h2[data-state="right"]{color:var(--good)}
+.answer p{margin:0;font-size:14px;line-height:1.65;color:var(--muted)}
+.answer p+p{margin-top:4px}
+.player{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:19px}
+.player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);margin-bottom:14px}
+.player-top time{color:var(--accent);font:700 24px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.record-art{height:213px;display:grid;place-items:center;background:radial-gradient(ellipse at 52% 100%,#9e4865,#382742 73%);border-radius:13px;margin-bottom:12px;overflow:hidden}
+.record-art .vinyl{width:155px}
+.record-art.is-playing .vinyl{animation:turn 8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.video-frame{height:max(200px, min(52vw, 238px));background:#120e16;border-radius:10px;overflow:hidden}
+.video-frame iframe,.video-frame>div{width:100%;height:100%;border:0}
+.play-state{margin:8px 0}
+.loop-hint{color:var(--muted);font-size:13px;margin:9px 0 0}
+.game-actions{display:flex;gap:11px;align-items:center;margin-top:23px}
+#finish{margin-left:auto}
+.text-button{border:0;padding:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:4px;min-height:30px}
+.results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.10fr);gap:52px}
+.result-summary h1{font-size:clamp(42px,6vw,72px);margin-bottom:9px}
+.final-score{margin-bottom:11px;line-height:1}
+.final-score strong{color:var(--accent);font:800 clamp(76px,13vw,142px)/1 Arial,sans-serif;letter-spacing:-.08em}
+.final-score span{font-size:20px;color:var(--muted)}
+#result-details{line-height:1.65;color:var(--muted)}
+.review h2{font-size:23px}
+#review-list{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+#review-list li{display:grid;grid-template-columns:2ch 1fr auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+#review-list strong{overflow-wrap:anywhere}
+#review-list span{color:var(--muted);font-size:14px}
+#review-list span:last-child[data-state="right"]{color:var(--good)}
+#review-list span:last-child[data-state="wrong"]{color:var(--bad)}
+.footer{display:flex;gap:12px;justify-content:space-between;align-items:center;padding-block:17px 25px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+dialog{width:min(410px,calc(100% - 32px));padding:23px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:17px}
+dialog::backdrop{background:#0c090dc4}
+dialog p{color:var(--muted);line-height:1.65}
+@media(max-width:800px){
+  .wrap{width:calc(100% - 40px)}
+  main{padding-block:35px}
+  .layout,.results{gap:25px}
+  .sleeve-top,.sleeve-bottom{left:23px;right:23px}
+  .sleeve-top{top:23px}
+  .sleeve-bottom{bottom:23px}
+}
+@media(max-width:635px){
+  .wrap{width:calc(100% - 32px)}
+  .site-header{height:62px}
+  .artist{font-size:11px}
+  .brand{font-size:14px;gap:7px}
+  .brand-icon{width:29px;height:29px}
+  main{padding-top:26px}
+  .layout,.results{grid-template-columns:1fr}
+  .intro h1{font-size:clamp(49px,12vw,72px)}
+  .sleeve{max-width:380px;width:100%;justify-self:center}
+  .game-meta{grid-template-columns:1fr auto;gap:12px;margin-bottom:21px;padding-bottom:14px}
+  .jumps{grid-column:1/-1;grid-row:2;justify-content:flex-start;gap:5px}
+  .jump{min-width:30px;min-height:32px;padding:0}
+  .game-layout{gap:16px}
+  .question h1{font-size:43px}
+  .player{grid-row:1;padding:12px}
+  .record-art{height:110px}
+  .record-art .vinyl{width:85px}
+  .game-actions{margin-top:17px}
+}
+
+  </style>
+</head>
+<body>
+  <header class="site-header wrap">
+    <button id="home" class="brand" type="button" aria-label="回到首页">
+      <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span>前奏猜歌挑战</span>
+    </button>
+    <span class="artist">STEFANIE SUN</span>
+  </header>
+  <main class="wrap">
+    <section id="setup" class="layout">
+      <div class="intro">
+        <p class="eyebrow">孙燕姿 · 前奏猜歌</p>
+        <h1>猜猜这首<span>孙燕姿</span></h1>
+        <p class="lead">听一段前奏，从四个选项里选出歌名。</p>
+        <dl class="rules">
+          <div><dt>10</dt><dd>每轮题数</dd></div>
+          <div><dt>100</dt><dd>满分</dd></div>
+          <div><dt>60</dt><dd>及格线</dd></div>
+        </dl>
+        <p class="help">每轮从曲库随机抽 50 首，再从中出 10 题。前奏通过 YouTube 在线播放。</p>
+        <button id="start" type="button" class="button primary">开始挑战</button>
+      </div>
+      <div class="sleeve" aria-hidden="true">
+        <div class="sleeve-top"><span>STEFANIE<br>SUN</span><span class="stereo">♫</span></div>
+        <div class="vinyl"><div class="vinyl-label"></div></div>
+        <div class="sleeve-bottom"><span>孙燕姿</span><span>INTRO QUIZ</span></div>
+      </div>
+    </section>
+    <section id="game" hidden>
+      <div class="game-meta">
+        <div><p class="eyebrow">本轮进度</p><span id="progress" class="progress-number"></span></div>
+        <nav id="jumps" class="jumps" aria-label="跳转题目"></nav>
+        <div class="score"><span>得分</span><strong id="running-score">0</strong></div>
+      </div>
+      <div class="layout game-layout">
+        <section class="question">
+          <p id="question-number" class="eyebrow"></p>
+          <h1 id="question-title" tabindex="-1">这是哪首歌？</h1>
+          <p class="help question-help">选一个歌名即可提交答案。</p>
+          <div id="choices" class="choices" role="group" aria-label="歌曲选项"></div>
+          <section id="answer" class="answer" aria-live="polite" hidden></section>
+        </section>
+        <aside class="player">
+          <div class="player-top"><span>前奏播放器</span><time id="timer" aria-label="本题用时">00:00</time></div>
+          <div id="record-art" class="record-art" aria-hidden="true"><div class="vinyl"><div class="vinyl-label"></div></div></div>
+          <div id="online-media" hidden>
+            <div id="video-frame" class="video-frame"></div>
+          </div>
+          <p id="play-state" class="play-state" role="status"></p>
+          <div class="play-controls">
+            <button id="play" class="button primary" type="button">播放前奏</button>
+            <button id="replay" class="button subtle" type="button">从头重听</button>
+          </div>
+          <p class="loop-hint">循环播放前 8 秒</p>
+        </aside>
+      </div>
+      <div class="game-actions">
+        <button id="skip" type="button" class="button subtle">跳过本题</button>
+        <button id="next" type="button" class="button primary" hidden>下一题</button>
+        <button id="finish" class="text-button" type="button">交卷结算</button>
+      </div>
+    </section>
+    <section id="results" class="results" hidden>
+      <div class="result-summary">
+        <p class="eyebrow">挑战结果</p>
+        <h1 id="result-status" tabindex="-1"></h1>
+        <p class="final-score"><strong id="final-score"></strong><span> / 100</span></p>
+        <p id="result-details"></p>
+        <div class="result-actions">
+          <button id="again" class="button primary" type="button">再来一轮</button>
+          <button id="back" class="button subtle" type="button">返回首页</button>
+        </div>
+      </div>
+      <div class="review">
+        <h2>答题回顾</h2>
+        <ol id="review-list"></ol>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <span>每题 10 分 · 60 分及格</span>
+    <a href="https://music.apple.com/tw/artist/%E5%AD%AB%E7%87%95%E5%A7%BF/83405200" target="_blank" rel="noopener noreferrer">孙燕姿作品</a>
+  </footer>
+  <dialog id="finish-dialog" aria-labelledby="finish-title">
+    <form method="dialog">
+      <h2 id="finish-title">现在交卷？</h2>
+      <p id="finish-note"></p>
+      <div class="result-actions">
+        <button class="button subtle" value="cancel">继续答题</button>
+        <button class="button primary" value="submit">交卷</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+"use strict";
+
+const releases = [
+  [2000, "孙燕姿", "超快感|爱情证书|天黑黑|E-Lover|浓眉毛|和平|自然|终于|很好|Leave Me Alone"],
+  [2000, "我要的幸福", "On The Road 1|我要的幸福|坏天气|零缺点|开始懂了|中间地带|相信|累赘|难得一见|害怕|星期一天气晴我离开你|On The Road 2"],
+  [2001, "风筝", "绿光|风筝|任性|逃亡|不是真的爱我|真的|练习|爱情字典|随堂测验|我是我"],
+  [2002, "Start 自选集", "Hey Jude|Silent All These Years|橄榄树|没时间|Sometimes Love Just Ain't Enough|原来你什么都不要|That I Would Be Good|Venus|Someone|天空|就是这样|Up2u"],
+  [2002, "Leave", "作战|我不爱|懂事|直来直往|一样的夏天|爱从零开始|不同|眼神|我想|Leave|We Will Get There|一起走到"],
+  [2003, "未完成", "神奇|我不难过|永远|未完成|接下来|学会|年轻无极限|了解|休止符|没有人的方向|My Story, Your Song"],
+  [2003, "The Moment", "这一刻|遇见|懒得去管|不能和你一起|太阳底下|全心全意|One United People|Tonight, I Feel Close to You"],
+  [2004, "Stefanie", "奔|我的爱|祝你开心|我也很想他|听见|慢慢来|同类|种|反过来走走|Stefanie|Let's Vino|未知的精彩"],
+  [2005, "完美的一天", "完美的一天|眼泪成诗|隐形人|流浪地图|第一天|Honey Honey|心愿|另一张脸|梦不落|明天晴天"],
+  [2006, "My Story, Your Song 经典全纪录", "雨天"],
+  [2007, "逆光", "In The Beginning|逆光|梦游|咕叽咕叽|我怀念的|安宁|飘着|爱情的花样|漩涡|需要你|关于|Afterward"],
+  [2011, "是时候", "世说心语|追|当冬夜渐暖|时光小偷|空口言|明天的记忆|180度|快疯了|愚人的国度|是时候"],
+  [2014, "克卜勒", "克卜勒|渴|无限大|尚好的青春|天使的指纹|银泰|围绕|错觉|比较幸福|雨还是不停地落下"],
+  [2016, "彩虹金刚", "彩虹金刚|Sweet Child o' Mine|童谣1987|这个世界"],
+  [2017, "跳舞的梵谷", "风衣|我很愉快|跳舞的梵谷|天越亮，夜越黑|天天年年|漂浮群岛|超人类|充氧期|平日快乐|极美"],
+  [2003, "单曲", "梦想天空"],
+  [2003, "七年级生 电视原声带", "第六感"],
+  [2005, "双栖动物", "原点"],
+  [2009, "花木兰 电影原声带", "木兰情"],
+  [2010, "单曲", "感动每一刻"],
+  [2015, "单曲", "RADIO"],
+  [2016, "单曲", "在，也不见|简爱"],
+  [2018, "单曲", "半句再见"],
+  [2019, "单曲", "守护永恒的爱"],
+  [2020, "合作单曲", "温柔|Stay With You"],
+  [2021, "单曲", "余额|匿名万岁|世界终结前一天"],
+  [2022, "单曲", "擒光|醉鬼阿Q"],
+  [2024, "单曲", "样子|最后之后"],
+  [2025, "单曲", "日落"],
+  [2026, "单曲", "飞瀑而下"]
+];
+
+const alternateTitles = {
+  "天黑黑":["Cloudy Day"], "超快感":["Turbo"], "爱情证书":["Love Document","爱情証书"],
+  "我要的幸福":["My Desired Happiness"], "开始懂了":["Realize"], "绿光":["Green Light"],
+  "风筝":["Kite"], "任性":["Abandon"], "我不难过":["I Am Fine"],
+  "遇见":["Encounter"], "这一刻":["The Moment"], "星期一天气晴我离开你":["Leaving You on the Sunny Monday"],
+  "第一天":["First Day"], "我怀念的":["What I Miss"], "逆光":["Against the Light"],
+  "咕叽咕叽":["咕嘰咕嘰","咕唧咕唧","Muttering"], "很好":["Fine"],
+  "未完成":["To Be Continued"], "当冬夜渐暖":["Time and Tide"], "克卜勒":["Kepler"],
+  "风衣":["Windbreaker"], "半句再见":["At Café 6"], "擒光":["Claw The Light"],
+  "日落":["Afterwards"], "飞瀑而下":["Brace, Brace"], "浓眉毛":["Sculpted Eyebrow"],
+  "天越亮，夜越黑":["天越亮夜越黑"], "童谣1987":["童谣 1987"]
+};
+
+const trackNotes = {
+  "天黑黑":"首张专辑的主打歌。它把闽南童谣和钢琴旋律写进一首关于长大与回家的歌。",
+  "爱情证书":"出道专辑的第二波主打，以「证书」为题，写恋爱中想要确认的承诺。",
+  "很好":"孙燕姿自己作曲，这首歌收在她的第一张专辑里。",
+  "超快感":"第一张专辑里的节奏快歌，也是她出道早期的主打之一。",
+  "我要的幸福":"第二张专辑的同名曲。编曲人吴庆隆凭这首歌获得第 12 届金曲奖最佳编曲人奖。",
+  "开始懂了":"讲的是一段感情结束后，才慢慢明白的事。",
+  "害怕":"收录于第二张专辑，写感情里想靠近又怕失去的心情。",
+  "绿光":"《风筝》的开场曲，节奏明快。歌名里的绿光指向期待中的幸运。",
+  "风筝":"同名专辑的主打歌，把一段关系的距离和牵挂写进风筝的意象里。",
+  "任性":"《风筝》里的抒情曲，登上 Hit FM 2001 年度百首单曲榜首。",
+  "Silent All These Years":"《Start 自选集》里对 Tori Amos 歌曲的翻唱。",
+  "Hey Jude":"《Start 自选集》的开场曲，翻唱自 The Beatles 的作品。",
+  "Venus":"收录于《Start 自选集》的英文翻唱。",
+  "一样的夏天":"这首《Leave》里的歌入选中华音乐人交流协会 2002 年度十大优良单曲。",
+  "我不爱":"《Leave》的早期主打之一，描写决定结束一段关系时的心情。",
+  "神奇":"《未完成》的开场，带有鲜明的南亚音乐色彩。",
+  "我不难过":"《未完成》里的抒情歌，描写告别时想平静下来却藏不住的情绪。",
+  "遇见":"电影《向左走，向右走》的中文歌曲。易家扬作词，林一峰作曲。",
+  "这一刻":"也叫《The Moment》，由陈忠义词曲创作，是同名专辑的开场曲。",
+  "我也很想他":"电影《在世界的中心呼唤爱情》在台湾发行时的主题曲，收在《Stefanie》中。",
+  "第一天":"歌名 First Day 也呼应了歌曲的合作阵容：F.I.R.、孙燕姿和五月天。",
+  "完美的一天":"这首同名曲放在专辑第一轨，写的是对日常生活的想象。",
+  "眼泪成诗":"林夕填词，李伟菘作曲，收录于《完美的一天》。",
+  "同类":"《Stefanie》中的慢歌，写人与人之间因为相似而产生的理解。",
+  "雨天":"2006 年《My Story, Your Song》新歌加精选中的新作。",
+  "原点":"孙燕姿与蔡健雅的合唱，最早收在蔡健雅的《双栖动物》中。",
+  "逆光":"《逆光》的同名主打，曾入围第 19 届金曲奖最佳年度歌曲。",
+  "我怀念的":"姚若龙作词。歌曲借一连串生活片段，回想过去的亲密关系。",
+  "咕叽咕叽":"《逆光》里活泼的一首歌，歌名和编曲都有很强的节奏感。",
+  "当冬夜渐暖":"《是时候》的抒情主打，登上 Hit FM 2011 年度百首单曲第四名。",
+  "克卜勒":"用星光写思念，是孙燕姿 2014 年专辑的同名曲。",
+  "彩虹金刚":"同名 EP 的第一首，曲名把童年想象和色彩放在了一起。",
+  "跳舞的梵谷":"孙燕姿首次执导这首歌的 MV，并参与编写脚本。",
+  "风衣":"《跳舞的梵谷》第三波主打，词曲分别由十方、李偲菘创作。",
+  "半句再见":"电影《六弄咖啡馆》的主题曲，随后以单曲形式上线。",
+  "擒光":"为《英雄联盟手游》星光公测演唱的推广曲。",
+  "日落":"「就在日落以后」巡演同名主题单曲，英文歌名是 Afterwards。",
+  "飞瀑而下":"2026 年发行的单曲，英文歌名是 Brace, Brace。"
+};
+
+const onlineRecordings = new Map();
+function addChapters(videoId, chapters) {
+  for (const chapter of chapters.trim().split("\n")) {
+    const [time, title] = chapter.trim().split("|");
+    const seconds = time.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+    onlineRecordings.set(title, {videoId, seconds});
+  }
+}
+
+addChapters("kzZ7Jc8C4wA", `
+00:00|我怀念的
+04:54|我不难过
+10:18|开始懂了
+14:49|遇见
+18:15|天黑黑
+22:14|雨天
+26:36|眼泪成诗
+30:13|我也很想他
+35:07|我的爱
+39:32|爱情证书
+43:49|我要的幸福
+47:22|隐形人
+52:02|原点
+56:35|同类
+1:00:20|不是真的爱我
+1:04:15|风筝
+1:08:47|爱情字典
+1:12:34|任性
+1:16:25|很好
+1:20:47|害怕
+1:24:49|我不爱
+1:29:34|相信
+1:34:02|爱从零开始
+1:38:17|这一刻
+1:45:02|Silent All These Years
+`);
+addChapters("ANmvwTAyXGQ", `
+00:00|逆光
+04:57|第一天
+09:10|绿光
+12:20|咕叽咕叽
+16:53|神奇
+21:13|完美的一天
+26:00|奔
+29:38|Honey Honey
+34:00|Venus
+37:29|超快感
+41:07|直来直往
+44:39|难得一见
+48:50|星期一天气晴我离开你
+53:06|祝你开心
+57:03|零缺点
+1:00:40|作战
+1:04:15|随堂测验
+1:07:51|Leave Me Alone
+1:11:47|浓眉毛
+1:15:35|Let's Vino
+`);
+addChapters("cerTUK6KGRA", `
+03:49|练习
+15:51|安宁
+23:37|终于
+33:15|一样的夏天
+41:37|和平
+45:45|关于
+49:43|流浪地图
+53:47|漩涡
+58:39|需要你
+1:02:47|明天晴天
+1:10:32|慢慢来
+1:14:18|永远
+1:17:57|休止符
+`);
+addChapters("UivKIVafdd4", "40:04|Hey Jude");
+addChapters("BlpG8mw_Q78", "0:00|当冬夜渐暖");
+addChapters("GEOJkqG_Z7w", "0:00|风衣");
+addChapters("DoffyCGMwlI", "0:00|半句再见");
+addChapters("UFAT9N5ELzs", "0:00|擒光");
+addChapters("OGHF5a6MOR8", "0:00|飞瀑而下");
+
+const catalog = releases.flatMap(([year, album, tracks]) =>
+  tracks.split("|").map((title) => ({
+    title, album, year,
+    aliases: alternateTitles[title] || [],
+    note: trackNotes[title] || "",
+    online: onlineRecordings.get(title)
+  }))
+);
+
+
+
+"use strict";
+
+const QUESTION_COUNT = 10;
+const POOL_SIZE = 50;
+const INTRO_SECONDS = 8;
+const LETTERS = "ABCD";
+const COMPILATIONS = new Set(["kzZ7Jc8C4wA", "ANmvwTAyXGQ", "cerTUK6KGRA", "UivKIVafdd4"]);
+
+const element = (id) => document.getElementById(id);
+const playable = catalog.filter((song) => COMPILATIONS.has(song.online?.videoId));
+let questions = [];
+let roundPool = [];
+let index = 0;
+let screen = "setup";
+let activeSince = null;
+let youtubeApi = null;
+let player;
+let preparedFor;
+let clipStart = 0;
+let ready = false;
+let playing = false;
+let loading = false;
+let playerRequest = 0;
+const unavailableVideos = new Set();
+
+function shuffle(entries) {
+  const result = [...entries];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function makeRound(pool) {
+  return pool.slice(0, QUESTION_COUNT).map((song) => ({
+    song,
+    choices: shuffle([song, ...shuffle(pool.filter((entry) => entry !== song)).slice(0, 3)]),
+    selected: null,
+    status: "open",
+    elapsed: 0
+  }));
+}
+
+function show(name) {
+  screen = name;
+  for (const view of ["setup", "game", "results"]) element(view).hidden = view !== name;
+}
+
+function current() {
+  return screen === "game" ? questions[index] : null;
+}
+
+function startRound() {
+  roundPool = shuffle(playable).slice(0, POOL_SIZE);
+  questions = makeRound(roundPool);
+  index = 0;
+  show("game");
+  renderQuestion();
+  element("question-title").focus({preventScroll:true});
+}
+
+function formatTime(millis) {
+  const seconds = Math.floor(millis / 1000);
+  return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function displayTimer() {
+  const question = current();
+  if (!question) return;
+  const elapsed = question.elapsed + (activeSince === null ? 0 : performance.now() - activeSince);
+  const display = formatTime(elapsed);
+  if (element("timer").textContent !== display) element("timer").textContent = display;
+}
+
+function freezeTimer() {
+  if (current() && activeSince !== null) current().elapsed += performance.now() - activeSince;
+  activeSince = null;
+  displayTimer();
+}
+
+function clearPlayer() {
+  playing = false;
+  ready = false;
+  loading = false;
+  playerRequest++;
+  preparedFor = null;
+  if (player?.destroy) player.destroy();
+  player = undefined;
+  element("video-frame").replaceChildren();
+}
+
+function stopPlayback() {
+  freezeTimer();
+  clearPlayer();
+}
+
+function playbackStatus(message) {
+  element("play-state").textContent = message;
+  element("play").disabled = playing || loading || current()?.status !== "open";
+  element("replay").disabled = !ready || loading || current()?.status !== "open";
+}
+
+function loadYouTube() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (youtubeApi) return youtubeApi;
+  youtubeApi = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const fail = () => {
+      window.clearTimeout(timer);
+      youtubeApi = null;
+      script.remove();
+      reject(new Error("YouTube API unavailable"));
+    };
+    const timer = window.setTimeout(fail, 9000);
+    window.onYouTubeIframeAPIReady = () => {
+      window.clearTimeout(timer);
+      resolve(window.YT);
+    };
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = fail;
+    document.head.append(script);
+  });
+  return youtubeApi;
+}
+
+function handleVideoError(code) {
+  if ([100, 101, 150].includes(code)) {
+    unavailableVideos.add(current().song.online.videoId);
+    freezeTimer();
+    const question = current();
+    const used = new Set([...questions.map(({song}) => song), ...question.choices]);
+    const replacement = shuffle(roundPool).find((song) => !used.has(song) && !unavailableVideos.has(song.online.videoId));
+    if (replacement) {
+      question.choices[question.choices.indexOf(question.song)] = replacement;
+      question.song = replacement;
+      question.elapsed = 0;
+      renderChoices(question);
+      renderProgress();
+      preparePlayer();
+      return;
+    }
+  }
+  clearPlayer();
+  playbackStatus("前奏暂时无法加载。请重试，或跳过这题。");
+}
+
+function onPlayerState(api, state) {
+  if (state === api.PlayerState.PLAYING) {
+    if (document.hidden) {
+      player.pauseVideo();
+      return;
+    }
+    if (activeSince === null) activeSince = performance.now();
+    playing = true;
+    loading = false;
+    playbackStatus("前奏播放中");
+  }
+  if (state === api.PlayerState.PAUSED || state === api.PlayerState.ENDED) {
+    if (loading) return;
+    playing = false;
+    playbackStatus("播放已暂停");
+  }
+}
+
+function chosenTrack() {
+  const question = current();
+  return question?.status === "open" ? question.song.online : null;
+}
+
+async function preparePlayer() {
+  const question = current();
+  if (question?.status !== "open") return;
+  clearPlayer();
+  if (unavailableVideos.has(question.song.online.videoId)) {
+    handleVideoError(150);
+    return;
+  }
+  const request = playerRequest;
+  const stillCurrent = () => request === playerRequest && current() === question;
+  preparedFor = question;
+  loading = true;
+  playbackStatus("正在载入前奏…");
+  let api;
+  try { api = await loadYouTube(); }
+  catch {
+    if (stillCurrent()) {
+      clearPlayer();
+      playbackStatus("无法连接 YouTube。检查网络后点击播放重试。");
+    }
+    return;
+  }
+  if (!stillCurrent()) return;
+  const slot = document.createElement("div");
+  element("video-frame").append(slot);
+  const {videoId, seconds} = question.song.online;
+  clipStart = seconds;
+  const playerVars = {playsinline:1, controls:0, rel:0, disablekb:1};
+  if (/^https?:$/.test(location.protocol) && location.origin !== "null") playerVars.origin = location.origin;
+  player = new api.Player(slot, {
+    width:"100%",
+    height:"100%",
+    playerVars,
+    events:{
+      onReady(event) {
+        if (!stillCurrent()) return;
+        ready = true;
+        loading = false;
+        event.target.cueVideoById({videoId, startSeconds:seconds});
+        playbackStatus("点击播放前奏，开始计时。");
+      },
+      onStateChange(event) {
+        if (stillCurrent()) onPlayerState(api, event.data);
+      },
+      onError(event) {
+        if (stillCurrent()) handleVideoError(event.data);
+      },
+      onAutoplayBlocked() {
+        if (stillCurrent()) playbackStatus("请点击播放器里的播放按钮。");
+      }
+    }
+  });
+  window.setTimeout(() => {
+    if (stillCurrent() && !ready) handleVideoError(153);
+  }, 10000);
+}
+
+function playIntro(restart = false) {
+  if (!chosenTrack()) return;
+  if (!ready || preparedFor !== current()) {
+    if (!loading) preparePlayer();
+    return;
+  }
+  const frame = element("video-frame");
+  const rect = frame.getBoundingClientRect();
+  if (Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0) < rect.height / 2) {
+    frame.scrollIntoView({block:"nearest", behavior:"instant"});
+  }
+  if (restart) player.seekTo(clipStart, true);
+  player.playVideo();
+}
+
+function loopPlayback() {
+  displayTimer();
+  if (playing && !document.hidden && ready && player.getCurrentTime() >= clipStart + INTRO_SECONDS) {
+    player.seekTo(clipStart, true);
+  }
+}
+
+setInterval(loopPlayback, 100);
+
+function score() {
+  return questions.filter((question) => question.status === "right").length * 10;
+}
+
+function renderProgress() {
+  element("progress").textContent = String(index + 1).padStart(2, "0") + " / " + QUESTION_COUNT;
+  element("running-score").textContent = score();
+  const nav = element("jumps");
+  nav.replaceChildren(...questions.map((question, position) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "jump";
+    button.textContent = position + 1;
+    button.dataset.state = question.status;
+    const states = {open:"未作答", right:"正确", wrong:"错误", skip:"已跳过"};
+    button.setAttribute("aria-label", "第 " + (position + 1) + " 题，" + states[question.status]);
+    if (index === position) button.setAttribute("aria-current", "step");
+    button.addEventListener("click", () => moveTo(position));
+    return button;
+  }));
+}
+
+function renderChoices(question) {
+  element("choices").replaceChildren(...question.choices.map((option, position) => {
+    const button = document.createElement("button");
+    const key = document.createElement("span");
+    const name = document.createElement("span");
+    button.type = "button";
+    button.className = "choice";
+    button.disabled = question.status !== "open";
+    key.className = "choice-key";
+    key.textContent = LETTERS[position];
+    name.textContent = option.title;
+    button.append(key, name);
+    if (button.disabled && (option === question.song || option === question.selected)) {
+      const state = document.createElement("span");
+      state.className = "choice-state";
+      state.textContent = option === question.song ? "正确答案" : "你的选择";
+      button.dataset.state = option === question.song ? "right" : "wrong";
+      button.append(state);
+    }
+    button.addEventListener("click", () => answer(option));
+    return button;
+  }));
+}
+
+function renderAnswer(question) {
+  const answerBox = element("answer");
+  answerBox.hidden = question.status === "open";
+  if (answerBox.hidden) return;
+  const heading = document.createElement("h2");
+  const album = document.createElement("p");
+  const title = question.song.title;
+  heading.dataset.state = question.status;
+  heading.textContent = (question.status === "right" ? "答对了 · " :
+    question.status === "wrong" ? "正确答案 · " : "本题已跳过 · ") + title;
+  album.textContent = question.song.year + " 年 · " + (question.song.album.endsWith("单曲")
+    ? question.song.album : "《" + question.song.album + "》");
+  answerBox.replaceChildren(heading, album);
+  if (question.song.note) {
+    const note = document.createElement("p");
+    note.textContent = question.song.note;
+    answerBox.append(note);
+  }
+  const {videoId, seconds} = question.song.online;
+  const link = document.createElement("a");
+  link.href = "https://www.youtube.com/watch?v=" + videoId + "&t=" + seconds + "s";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.className = "answer-source";
+  link.textContent = "打开原视频";
+  answerBox.append(link);
+}
+
+function renderQuestion() {
+  const question = current();
+  const open = question.status === "open";
+  const remaining = questions.some((item) => item.status === "open");
+  renderProgress();
+  renderChoices(question);
+  renderAnswer(question);
+  displayTimer();
+  element("question-number").textContent = "第 " + (index + 1) + " 题";
+  element("online-media").hidden = !open;
+  element("record-art").hidden = open;
+  element("skip").hidden = !open;
+  element("next").hidden = open;
+  element("next").textContent = remaining ? "下一题" : "查看结果";
+  element("finish").hidden = !remaining;
+  if (open) preparePlayer();
+  else playbackStatus("本题播放已结束");
+}
+
+function moveTo(position) {
+  if (position === index) return;
+  stopPlayback();
+  index = position;
+  renderQuestion();
+  element("question-title").focus({preventScroll:true});
+}
+
+function answer(option) {
+  const question = current();
+  if (!question || question.status !== "open") return;
+  stopPlayback();
+  question.selected = option;
+  question.status = option === null ? "skip" : option === question.song ? "right" : "wrong";
+  renderQuestion();
+  element("next").focus({preventScroll:true});
+}
+
+function nextQuestion() {
+  for (let offset = 1; offset <= questions.length; offset++) {
+    const position = (index + offset) % questions.length;
+    if (questions[position].status === "open") { moveTo(position); return; }
+  }
+  showResults();
+}
+
+function showResults() {
+  stopPlayback();
+  const points = score();
+  const right = points / 10;
+  const wrong = questions.filter((question) => question.status === "wrong").length;
+  const unanswered = questions.length - right - wrong;
+  const time = questions.reduce((total, question) => total + question.elapsed, 0);
+  element("result-status").textContent = points >= 60 ? "挑战及格" : "未达及格线";
+  element("final-score").textContent = points;
+  element("result-details").textContent = "答对 " + right + " 题 · 答错 " + wrong + " 题 · 跳过或未答 " + unanswered + " 题 · 总用时 " + formatTime(time);
+  element("review-list").replaceChildren(...questions.map((question, position) => {
+    const entry = document.createElement("li");
+    const number = document.createElement("span");
+    const song = document.createElement("strong");
+    const status = document.createElement("span");
+    number.textContent = position + 1;
+    song.textContent = question.song.title;
+    status.dataset.state = question.status;
+    status.textContent = question.status === "right" ? "正确 · +10" :
+      question.status === "wrong" ? "选了 " + question.selected.title : question.status === "skip" ? "跳过" : "未答";
+    entry.append(number, song, status);
+    return entry;
+  }));
+  show("results");
+  element("result-status").focus();
+}
+
+function goHome() {
+  stopPlayback();
+  show("setup");
+}
+
+element("home").addEventListener("click", goHome);
+element("back").addEventListener("click", goHome);
+element("start").addEventListener("click", startRound);
+element("again").addEventListener("click", startRound);
+element("play").addEventListener("click", () => playIntro());
+element("replay").addEventListener("click", () => playIntro(true));
+element("skip").addEventListener("click", () => answer(null));
+element("next").addEventListener("click", nextQuestion);
+element("finish").addEventListener("click", () => {
+  const remaining = questions.filter((question) => question.status === "open").length;
+  if (!remaining) { showResults(); return; }
+  const dialog = element("finish-dialog");
+  dialog.returnValue = "";
+  element("finish-note").textContent = "还有 " + remaining + " 题未答，交卷后这些题计 0 分。";
+  dialog.showModal();
+});
+element("finish-dialog").addEventListener("close", (event) => {
+  if (event.target.returnValue === "submit") showResults();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && player?.pauseVideo) {
+    player.pauseVideo();
+    freezeTimer();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (current()?.status !== "open" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.matches("input, textarea") || element("finish-dialog").open) return;
+  const key = event.key.toUpperCase();
+  if (key.length !== 1) return;
+  const position = LETTERS.includes(key) ? LETTERS.indexOf(key) : "1234".indexOf(key);
+  if (position < 0) return;
+  event.preventDefault();
+  answer(current().choices[position]);
+});
+
+  </script>
+</body>
+</html>
+
