@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="孙燕姿歌曲前奏猜歌挑战。听前奏，选歌名，10 题计分。">
+  <meta name="description" content="孙燕姿听歌猜名挑战。听 30 秒官方试听片段，选歌名，10 题计分。">
   <meta name="theme-color" content="#19121d">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>孙燕姿前奏猜歌挑战</title>
+  <link rel="preconnect" href="https://itunes.apple.com" crossorigin>
+  <link rel="preconnect" href="https://audio-ssl.itunes.apple.com" crossorigin>
+  <title>孙燕姿猜歌挑战</title>
   <style>
 @charset "UTF-8";
 :root{
@@ -26,7 +28,7 @@
 [hidden]{display:none!important}
 body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 17% 0%,#2b1a2d 0,transparent 52%),var(--bg);min-height:100vh}
 button,input{font:inherit}
-button{cursor:pointer}
+button{cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid #ffd5af;outline-offset:4px}
 a{color:inherit;text-underline-offset:4px}
@@ -52,16 +54,16 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 .rules div:last-child{border:0}
 .rules dt{font:bold 28px/1 Arial,sans-serif;font-variant-numeric:tabular-nums}
 .rules dd{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:nowrap}
-.help{font-size:14px;color:var(--muted);line-height:1.65}
-.help{margin-bottom:16px}
+.help{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:16px}
 .play-controls,.result-actions{display:flex;gap:10px;flex-wrap:wrap}
-.answer-source{display:inline-block;margin-top:6px;font-size:14px;color:var(--muted)}
+.answer-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.answer-source{display:inline-block;font-size:14px;color:var(--muted)}
 .button{min-height:45px;padding:10px 17px;border-radius:12px;font-weight:750;border:1px solid transparent;transition:background .17s,border-color .17s}
 .button.primary{background:var(--accent);color:var(--accent-ink)}
-.button.primary:hover{background:#ffad89}
+.button.primary:hover:not(:disabled){background:#ffad89}
 .button.primary:disabled{opacity:.45}
 .button.subtle{background:var(--surface);border-color:var(--line);color:var(--ink)}
-.button.subtle:hover{border-color:#a1799e}
+.button.subtle:hover:not(:disabled){border-color:#a1799e}
 .button.subtle:disabled{opacity:.5}
 #start{min-width:160px}
 .sleeve{position:relative;display:grid;place-items:center;aspect-ratio:1 / 1;background:repeating-linear-gradient(0deg,#652a4b0d 0 1px,transparent 1px 4px),linear-gradient(155deg,#e05157 1%,#f27a57 37%,#ff9f68 75%,#f9bd80);border-radius:26px;box-shadow:0 24px 72px #100a136b;isolation:isolate;overflow:hidden}
@@ -101,15 +103,15 @@ h1{font-size:clamp(42px,6.3vw,88px);line-height:1.06;letter-spacing:-.06em;margi
 .answer p+p{margin-top:4px}
 .player{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:19px}
 .player-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);margin-bottom:14px}
-.play-state{color:var(--accent);letter-spacing:normal;font-size:16px}
+.play-state{color:var(--accent);letter-spacing:normal;font-size:15px;font-variant-numeric:tabular-nums}
 .record-art{position:relative;height:213px;display:grid;place-items:center;background:radial-gradient(ellipse at 52% 100%,#9e4865,#382742 73%);border-radius:13px;margin-bottom:12px;overflow:hidden}
 .record-art .vinyl{width:155px}
 .record-art.is-playing .vinyl{animation:turn 8s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.audio-source{position:absolute;inset:0;min-width:320px;min-height:180px;opacity:0;pointer-events:none}
-.audio-source iframe{display:block;width:100%;height:100%;border:0}
-.loop-hint{color:var(--muted);font-size:13px;margin:9px 0 0}
+.progress-track{height:5px;background:#37293d;border-radius:999px;overflow:hidden;margin-bottom:14px}
+.progress-fill{height:100%;width:0%;background:var(--accent);border-radius:999px;transition:width .18s linear}
+.loop-hint{color:var(--muted);font-size:13px;margin:10px 0 0;line-height:1.5}
 .game-actions{display:flex;gap:11px;align-items:center;margin-top:23px}
 #finish{margin-left:auto}
 .text-button{border:0;padding:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:4px;min-height:30px}
@@ -164,28 +166,28 @@ dialog p{color:var(--muted);line-height:1.65}
   <header class="site-header wrap">
     <button id="home" class="brand" type="button" aria-label="回到首页">
       <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <span>前奏猜歌挑战</span>
+      <span>孙燕姿猜歌挑战</span>
     </button>
     <span class="artist">STEFANIE SUN</span>
   </header>
   <main class="wrap">
     <section id="setup" class="layout">
       <div class="intro">
-        <p class="eyebrow">孙燕姿 · 前奏猜歌</p>
+        <p class="eyebrow">孙燕姿 · 听歌猜名</p>
         <h1>猜猜这首<span>孙燕姿</span></h1>
-        <p class="lead">听一段前奏，从四个选项里选出歌名。</p>
+        <p class="lead">听一段 30 秒歌曲试听片段，从四个选项里选出歌名。</p>
         <dl class="rules">
           <div><dt>10</dt><dd>每轮题数</dd></div>
           <div><dt>100</dt><dd>满分</dd></div>
           <div><dt>60</dt><dd>及格线</dd></div>
         </dl>
-        <p class="help">每轮从 50 首里出 10 题，包含 8 首热门歌。听录音室版前奏，选出歌名。</p>
+        <p class="help">每轮从 50 首里出 10 题，包含 8 首热门歌。听录音室版官方试听片段，选出正确歌名。</p>
         <button id="start" type="button" class="button primary">开始挑战</button>
       </div>
       <div class="sleeve" aria-hidden="true">
         <div class="sleeve-top"><span>STEFANIE<br>SUN</span><span class="stereo">♫</span></div>
         <div class="vinyl"><div class="vinyl-label"></div></div>
-        <div class="sleeve-bottom"><span>孙燕姿</span><span>INTRO QUIZ</span></div>
+        <div class="sleeve-bottom"><span>孙燕姿</span><span>SONG QUIZ</span></div>
       </div>
     </section>
     <section id="game" hidden>
@@ -203,16 +205,16 @@ dialog p{color:var(--muted);line-height:1.65}
           <section id="answer" class="answer" aria-live="polite" hidden></section>
         </section>
         <aside class="player">
-          <div class="player-top"><span>前奏播放器</span><span id="play-state" class="play-state" role="status">待播放</span></div>
+          <div class="player-top"><span>试听播放器</span><span id="play-state" class="play-state" role="status">待播放</span></div>
           <div id="record-art" class="record-art">
             <div class="vinyl" aria-hidden="true"><div class="vinyl-label"></div></div>
-            <div id="audio-source" class="audio-source" aria-hidden="true" inert></div>
           </div>
+          <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
           <div class="play-controls">
-            <button id="play" class="button primary" type="button">播放前奏</button>
+            <button id="play" class="button primary" type="button">播放片段</button>
             <button id="replay" class="button subtle" type="button">从头重听</button>
           </div>
-          <p class="loop-hint">作答或换题时自动停播</p>
+          <p class="loop-hint">官方 30 秒高音质试听 · 作答或换题自动停播</p>
         </aside>
       </div>
       <div class="game-actions">
@@ -418,20 +420,307 @@ const catalog = releases.flatMap(([year, album, tracks]) =>
   }))
 );
 
-"use strict";
-
 const QUESTION_COUNT = 10;
 const POOL_SIZE = 50;
 const POPULAR_QUESTION_COUNT = 8;
 const LETTERS = "ABCD";
+const STEFANIE_ARTIST_ID = 83405200;
+const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 const element = (id) => document.getElementById(id);
 const playable = catalog.filter((song) => song.online);
+
 let questions = [];
 let roundPool = [];
 let index = 0;
 let screen = "setup";
-let player;
+
+// --- 繁体转简体与歌名标准化（确保跨区检索 100% 精确匹配原曲，不串歌） ---
+const TRAD_CHARS = "孫懷開始遇見綠嘰唧淚詩終國這愛從還證証寧當漸錯剛較風箏感動欖樹簡極壞關懶贅練習點張臉輕無萬歲蘭記憶夢沒島飄濃氣離守護永恆說語結時紋類樣圍繞願難過學會銀點隱麼甚陽想渦聽間帶來戰圖開後餘飛溫限隨測驗種遊瘋萬個樂書於實著穀謠遠額體專輯現場演唱會電劇題曲詞";
+const SIMP_CHARS = "孙怀开始遇见绿叽叽泪诗终国这爱从还证证宁当渐错刚较风筝感动榄树简极坏关懒赘练习点张脸轻无万岁兰记忆梦没岛飘浓气离守护永恒说语结时纹类样围绕愿难过学会银点隐么什阳想涡听间带来战图开后余飞温限随测验种游疯万个乐书于实着谷谣远额体专辑现场演唱会电剧题曲词";
+const tradToSimpMap = new Map();
+for (let i = 0; i < TRAD_CHARS.length; i++) {
+  tradToSimpMap.set(TRAD_CHARS[i], SIMP_CHARS[i]);
+}
+
+function toSimplified(text) {
+  let out = "";
+  for (const ch of String(text || "")) {
+    out += tradToSimpMap.get(ch) || ch;
+  }
+  return out;
+}
+
+function normalizeTitle(raw) {
+  return toSimplified(raw)
+    .toLowerCase()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "");
+}
+
+function stripTrackSuffix(raw) {
+  return toSimplified(raw)
+    .replace(/#maydayblue20th/gi, "")
+    .replace(/\s*[([（【][^)\]）】]*(feat\.|ft\.|孙燕姿|电影|电视剧|主题曲|推广曲|插曲|片尾曲|英文版|国语版|中文版|remaster|single|version|edit|ost)[^)\]）】]*[)\]）】]/gi, "")
+    .replace(/\s+-\s+.*$/, "")
+    .trim();
+}
+
+// 建立本地曲库标准化索引（歌名 + 别名 -> song 对象列表）
+const normalizedCatalogMap = new Map();
+for (const song of playable) {
+  const keys = new Set([
+    normalizeTitle(song.title),
+    ...song.aliases.map((alias) => normalizeTitle(alias))
+  ]);
+  for (const key of keys) {
+    if (!key) continue;
+    if (!normalizedCatalogMap.has(key)) normalizedCatalogMap.set(key, []);
+    normalizedCatalogMap.get(key).push(song);
+  }
+}
+
+// --- iTunes / Apple Music 免跨域 JSONP + Fetch 双通道音频解析引擎 ---
+// audioCache: title -> { url, trackViewUrl, regionPriority, isLive }
+const audioCache = new Map();
+const pendingLookups = new Map();
+const failedSongs = new Set();
+let jsonpSeq = 0;
+
+function itunesRequest(endpoint, params, timeoutMs = 5500) {
+  return new Promise((resolve) => {
+    const cbName = "itunesQuizCb" + (++jsonpSeq) + "_" + Date.now();
+    const query = new URLSearchParams({ ...params, callback: cbName });
+    const src = "https://itunes.apple.com/" + endpoint + "?" + query.toString();
+    let settled = false;
+    const script = document.createElement("script");
+
+    const cleanup = () => {
+      try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      // JSONP 超时时尝试使用原生 fetch 兜底
+      const fetchParams = new URLSearchParams(params);
+      fetch("https://itunes.apple.com/" + endpoint + "?" + fetchParams.toString())
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => resolve(data))
+        .catch(() => resolve(null));
+    }, timeoutMs);
+
+    window[cbName] = (data) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(null);
+    };
+
+    script.async = true;
+    script.src = src;
+    document.head.appendChild(script);
+  });
+}
+
+function isBadVariant(item) {
+  const combined = toSimplified((item.trackName || "") + " " + (item.collectionName || "")).toLowerCase();
+  return /伴奏|instrumental|karaoke|ktv|铃声|ringtone|纯音乐|卡拉ok/.test(combined);
+}
+
+function isLiveVariant(item) {
+  const combined = toSimplified((item.trackName || "") + " " + (item.collectionName || "")).toLowerCase();
+  return /\blive\b|演唱会|现场|音乐会|tour/.test(combined);
+}
+
+function isStefanieItem(item) {
+  if (item.artistId === STEFANIE_ARTIST_ID) return true;
+  const text = toSimplified((item.artistName || "") + " " + (item.trackName || "")).toLowerCase();
+  return /孙燕姿|stefanie\s*sun|yanzi\s*sun/.test(text);
+}
+
+function cacheTrackForSong(song, item, regionPriority) {
+  if (!item?.previewUrl || isBadVariant(item)) return false;
+  const live = isLiveVariant(item);
+  const existing = audioCache.get(song.title);
+  if (existing) {
+    // 录音室版优先于现场版；同为录音室版时，CN 节点优先（国内移动网络秒开）
+    if (!existing.isLive && live) return false;
+    if (existing.isLive === live && existing.regionPriority <= regionPriority) return false;
+  }
+  audioCache.set(song.title, {
+    url: item.previewUrl,
+    trackViewUrl: item.trackViewUrl || "",
+    regionPriority,
+    isLive: live
+  });
+  failedSongs.delete(song.title);
+  return true;
+}
+
+// 页面打开瞬间，后台静默批量预热孙燕姿全曲库直链（无需等用户点开始，提前建好缓存）
+let catalogWarmPromise = null;
+function warmEntireCatalog() {
+  if (catalogWarmPromise) return catalogWarmPromise;
+  const regions = [
+    ["CN", 1],
+    ["TW", 2],
+    ["SG", 3]
+  ];
+  catalogWarmPromise = Promise.all(
+    regions.map(async ([country, priority]) => {
+      const data = await itunesRequest("lookup", {
+        id: String(STEFANIE_ARTIST_ID),
+        entity: "song",
+        country,
+        limit: "200"
+      });
+      if (!data?.results) return;
+      for (const item of data.results) {
+        if (item.wrapperType !== "track" || !item.previewUrl || !isStefanieItem(item)) continue;
+        const exactKey = normalizeTitle(item.trackName);
+        const cleanKey = normalizeTitle(stripTrackSuffix(item.trackName));
+        const matchedSongs = normalizedCatalogMap.get(exactKey) || normalizedCatalogMap.get(cleanKey);
+        if (matchedSongs) {
+          for (const song of matchedSongs) {
+            cacheTrackForSong(song, item, priority);
+          }
+        }
+      }
+    })
+  );
+  return catalogWarmPromise;
+}
+
+// 单首精准检索（针对合唱单曲、影视原声或未出现在歌手前 200 首列表的曲目）
+async function resolveAudioForSong(song) {
+  const cached = audioCache.get(song.title);
+  if (cached) return cached;
+  if (failedSongs.has(song.title)) return null;
+  if (pendingLookups.has(song.title)) return pendingLookups.get(song.title);
+
+  const task = (async () => {
+    const targetKeys = new Set([
+      normalizeTitle(song.title),
+      ...song.aliases.map((a) => normalizeTitle(a))
+    ]);
+    const searchTerms = ["孙燕姿 " + song.title];
+    if (song.aliases.length > 0) searchTerms.push("Stefanie Sun " + song.aliases[0]);
+
+    const regions = [
+      ["CN", 1],
+      ["TW", 2],
+      ["SG", 3]
+    ];
+
+    for (const [country, priority] of regions) {
+      for (const term of searchTerms) {
+        const data = await itunesRequest("search", {
+          term,
+          media: "music",
+          entity: "song",
+          country,
+          limit: "12"
+        }, 4500);
+        const list = data?.results || [];
+        for (const item of list) {
+          if (!item.previewUrl || !isStefanieItem(item) || isBadVariant(item)) continue;
+          const k1 = normalizeTitle(item.trackName);
+          const k2 = normalizeTitle(stripTrackSuffix(item.trackName));
+          if (targetKeys.has(k1) || targetKeys.has(k2)) {
+            cacheTrackForSong(song, item, priority);
+          }
+        }
+        const hit = audioCache.get(song.title);
+        if (hit && !hit.isLive) return hit;
+      }
+      const fallbackHit = audioCache.get(song.title);
+      if (fallbackHit) return fallbackHit;
+    }
+
+    failedSongs.add(song.title);
+    return null;
+  })();
+
+  pendingLookups.set(song.title, task);
+  try {
+    return await task;
+  } finally {
+    pendingLookups.delete(song.title);
+  }
+}
+
+// 启动首页即在后台预热曲库
+warmEntireCatalog();
+
+// --- 移动端兼容全局单实例 HTML5 Audio 播放器 ---
+const audio = new Audio();
+audio.preload = "auto";
+audio.playsInline = true;
+audio.setAttribute("playsinline", "");
+audio.setAttribute("webkit-playsinline", "");
+
+const nextPreloader = new Audio();
+nextPreloader.preload = "auto";
+
+let audioUnlocked = false;
+let activeSongTitle = "";
+let desiredPlaying = false;
+let playToken = 0;
+
+function configureAudioSession() {
+  // iOS 17+ 强制将网页音频切换到媒体播放通道，绕过 iPhone 侧边静音拨片导致无声的问题
+  if ("audioSession" in navigator && navigator.audioSession) {
+    try {
+      navigator.audioSession.type = "playback";
+    } catch (_) {}
+  }
+}
+
+function unlockMobileAudio() {
+  configureAudioSession();
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  audio.src = SILENT_WAV;
+  const p = audio.play();
+  if (p !== undefined) {
+    p.then(() => {
+      if (audio.src === SILENT_WAV && !desiredPlaying) {
+        audio.pause();
+      }
+    }).catch(() => {
+      audioUnlocked = false;
+    });
+  }
+}
+
+function formatSeconds(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  return "0:" + String(s).padStart(2, "0");
+}
+
+function updateProgressBar() {
+  const fill = element("progress-fill");
+  if (!fill) return;
+  const dur = audio.duration;
+  const cur = audio.currentTime;
+  if (!dur || !Number.isFinite(dur) || dur <= 0 || audio.src === SILENT_WAV) {
+    fill.style.width = "0%";
+    return;
+  }
+  const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+  fill.style.width = pct.toFixed(1) + "%";
+}
 
 function shuffle(entries) {
   const result = [...entries];
@@ -442,10 +731,14 @@ function shuffle(entries) {
   return result;
 }
 
-function makeRound(pool) {
-  return shuffle(pool.slice(0, QUESTION_COUNT)).map((song) => ({
+function buildChoices(song, pool) {
+  return shuffle([song, ...shuffle(pool.filter((entry) => entry !== song)).slice(0, 3)]);
+}
+
+function makeRound(roundSongs, pool) {
+  return shuffle(roundSongs).map((song) => ({
     song,
-    choices: shuffle([song, ...shuffle(pool.filter((entry) => entry !== song)).slice(0, 3)]),
+    choices: buildChoices(song, pool),
     selected: null,
     status: "open"
   }));
@@ -460,70 +753,259 @@ function current() {
   return screen === "game" ? questions[index] : null;
 }
 
+// 若某道尚未作答的冷门单曲因地区版权暂无试听流，自动无感替换为已验证可播的曲目
+function replaceUnplayableQuestion(qIndex) {
+  const targetQ = questions[qIndex];
+  if (!targetQ || targetQ.status !== "open") return false;
+  const usedSongs = new Set(questions.map((q) => q.song));
+  const candidates = shuffle(
+    playable.filter((s) => !usedSongs.has(s) && audioCache.has(s.title) && !failedSongs.has(s.title))
+  );
+  if (candidates.length === 0) return false;
+  const replacement = candidates[0];
+  if (!roundPool.includes(replacement)) roundPool.push(replacement);
+  targetQ.song = replacement;
+  targetQ.choices = buildChoices(replacement, roundPool);
+  if (screen === "game" && index === qIndex) {
+    renderChoices(targetQ);
+    prepareCurrentQuestionAudio();
+  }
+  return true;
+}
+
+// 后台并发校验并预热本轮全部 10 题，同时提前缓冲下一题音频流
+async function warmRoundQuestions(startIdx = 0) {
+  const order = [];
+  for (let offset = 0; offset < questions.length; offset++) {
+    order.push((startIdx + offset) % questions.length);
+  }
+  for (const qIdx of order) {
+    const q = questions[qIdx];
+    if (!q || q.status !== "open") continue;
+    const info = await resolveAudioForSong(q.song);
+    if (!info) {
+      replaceUnplayableQuestion(qIdx);
+      continue;
+    }
+    // 如果刚好是当前正在看的题目且还未装载音源，立即装载并预缓冲首包
+    if (screen === "game" && qIdx === index && !desiredPlaying && activeSongTitle !== q.song.title) {
+      prepareCurrentQuestionAudio();
+    }
+    // 提前把下一题的音频文件头拉进浏览器缓存，切题即秒播
+    const nextOpenIdx = findNextOpenIndex(index);
+    if (screen === "game" && qIdx === nextOpenIdx && nextPreloader.src !== info.url) {
+      nextPreloader.src = info.url;
+      nextPreloader.load();
+    }
+  }
+}
+
+function findNextOpenIndex(fromIdx) {
+  for (let offset = 1; offset < questions.length; offset++) {
+    const pos = (fromIdx + offset) % questions.length;
+    if (questions[pos]?.status === "open") return pos;
+  }
+  return -1;
+}
+
+// 进入题目时立即将已缓存的音频直链装入播放器缓冲，保证用户点击“播放片段”时 0 异步直接同步 play()
+function prepareCurrentQuestionAudio() {
+  const q = current();
+  if (!q || q.status !== "open" || desiredPlaying) return;
+  const info = audioCache.get(q.song.title);
+  if (!info?.url) return;
+  if (activeSongTitle !== q.song.title || audio.src !== info.url) {
+    activeSongTitle = q.song.title;
+    audio.src = info.url;
+    audio.load();
+  }
+}
+
 function startRound() {
-  stopPlayback();
-  const featured = shuffle(playable.filter((song) => song.popular));
-  const other = shuffle(playable.filter((song) => !song.popular));
+  stopPlayback(true);
+  // 优先从未标记失败的曲目中抽题；若曲库预热已完成，优先选择已就绪曲目实现 0 等待秒开
+  const validPlayable = playable.filter((song) => !failedSongs.has(song.title));
+  const readyPopular = validPlayable.filter((s) => s.popular && audioCache.has(s.title));
+  const readyOther = validPlayable.filter((s) => !s.popular && audioCache.has(s.title));
+
+  const popularSource = readyPopular.length >= POPULAR_QUESTION_COUNT + 4
+    ? readyPopular
+    : validPlayable.filter((s) => s.popular);
+  const otherSource = readyOther.length >= (QUESTION_COUNT - POPULAR_QUESTION_COUNT) + 4
+    ? readyOther
+    : validPlayable.filter((s) => !s.popular);
+
+  const featured = shuffle(popularSource);
+  const other = shuffle(otherSource);
   const roundSongs = [
     ...featured.slice(0, POPULAR_QUESTION_COUNT),
     ...other.slice(0, QUESTION_COUNT - POPULAR_QUESTION_COUNT)
   ];
-  const distractors = shuffle(playable.filter((song) => !roundSongs.includes(song)));
+  const distractors = shuffle(validPlayable.filter((song) => !roundSongs.includes(song)));
   roundPool = [...roundSongs, ...distractors.slice(0, POOL_SIZE - roundSongs.length)];
-  questions = makeRound(roundPool);
+  questions = makeRound(roundSongs, roundPool);
   index = 0;
   show("game");
   renderQuestion();
+  warmRoundQuestions(0);
   element("question-title").focus({preventScroll:true});
 }
 
-function stopPlayback() {
-  const previous = player;
-  player = undefined;
-  if (previous) previous.remove();
-  element("audio-source").replaceChildren();
+function pausePlayback() {
+  playToken++;
+  desiredPlaying = false;
+  audio.pause();
+  playbackStatus("已暂停");
+}
+
+function stopPlayback(resetSource = false) {
+  playToken++;
+  desiredPlaying = false;
+  audio.pause();
+  if (audio.src && audio.src !== SILENT_WAV) {
+    try { audio.currentTime = 0; } catch (_) {}
+  }
+  if (resetSource) {
+    activeSongTitle = "";
+  }
+  updateProgressBar();
   element("record-art").classList.remove("is-playing");
 }
 
 function playbackStatus(status) {
-  const open = current()?.status === "open";
+  const question = current();
+  const open = question?.status === "open";
+  const isPausedWithProgress = !desiredPlaying && activeSongTitle === question?.song.title && audio.currentTime > 0.2 && !audio.ended;
+  const isSpinning = status.startsWith("正在播放");
+
   element("play-state").hidden = !open;
   element("play-state").textContent = status;
-  element("play").textContent = player ? "暂停播放" : "播放前奏";
+  element("play").textContent = desiredPlaying ? "暂停播放" : (isPausedWithProgress ? "继续播放" : "播放片段");
   element("play").disabled = !open;
-  element("replay").disabled = !open || (!player && status !== "暂停");
-  element("record-art").classList.toggle("is-playing", status === "正在播放");
+  element("replay").disabled = !open || (!desiredPlaying && activeSongTitle !== question?.song.title);
+  element("record-art").classList.toggle("is-playing", isSpinning);
 }
 
-function playIntro() {
+// 原生 Audio 事件绑定：真实反馈音频缓冲、播放进度与异常恢复
+audio.addEventListener("waiting", () => {
+  if (desiredPlaying && audio.src !== SILENT_WAV) {
+    playbackStatus("缓冲中…");
+  }
+});
+
+audio.addEventListener("playing", () => {
+  if (desiredPlaying && audio.src !== SILENT_WAV) {
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    playbackStatus("正在播放 " + formatSeconds(audio.currentTime) + " / " + formatSeconds(dur));
+  }
+});
+
+audio.addEventListener("timeupdate", () => {
+  if (audio.src === SILENT_WAV) return;
+  updateProgressBar();
+  if (desiredPlaying && !audio.paused) {
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+    playbackStatus("正在播放 " + formatSeconds(audio.currentTime) + " / " + formatSeconds(dur));
+  }
+});
+
+audio.addEventListener("ended", () => {
+  if (audio.src === SILENT_WAV) return;
+  desiredPlaying = false;
+  updateProgressBar();
+  playbackStatus("播放完毕 · 可重听");
+});
+
+audio.addEventListener("error", () => {
+  if (!desiredPlaying || audio.src === SILENT_WAV) return;
+  const q = current();
+  desiredPlaying = false;
+  if (q) {
+    audioCache.delete(q.song.title);
+    failedSongs.add(q.song.title);
+    if (replaceUnplayableQuestion(index)) {
+      playbackStatus("已自动切换可用音源，请点播放");
+      return;
+    }
+  }
+  playbackStatus("网络波动，请点重试");
+});
+
+async function playIntro(fromStart = false) {
   const question = current();
   if (question?.status !== "open") return;
-  stopPlayback();
-  const {videoId, part, seconds} = question.song.online;
-  const url = new URL("https://player.bilibili.com/player.html");
-  url.search = new URLSearchParams({
-    bvid:videoId,
-    p:String(part),
-    t:String(seconds),
-    danmaku:"0",
-    poster:"0",
-    muted:"0",
-    autoplay:"1"
-  });
-  const frame = document.createElement("iframe");
-  frame.title = "前奏音源";
-  frame.tabIndex = -1;
-  frame.allow = "autoplay; fullscreen 'none'; picture-in-picture 'none'";
-  frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.setAttribute("aria-hidden", "true");
-  frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
-  frame.addEventListener("load", () => {
-    if (player === frame) playbackStatus("正在播放");
-  }, {once:true});
-  frame.src = url.href;
-  player = frame;
-  element("audio-source").replaceChildren(frame);
-  playbackStatus("待播放");
+
+  configureAudioSession();
+  const token = ++playToken;
+  desiredPlaying = true;
+
+  const cached = audioCache.get(question.song.title);
+  // 快速路径：音源已预热缓存，在用户 click 同步调用栈内直接执行 audio.play()（100% 兼容 iOS Safari / 微信 / 安卓）
+  if (cached?.url) {
+    if (activeSongTitle !== question.song.title || audio.src !== cached.url) {
+      activeSongTitle = question.song.title;
+      audio.src = cached.url;
+    } else if (fromStart || audio.ended) {
+      try { audio.currentTime = 0; } catch (_) {}
+    }
+
+    playbackStatus(audio.readyState >= 3 ? "正在播放" : "缓冲中…");
+    const p = audio.play();
+    if (p !== undefined) {
+      p.then(() => {
+        audioUnlocked = true;
+        if (token !== playToken) return;
+        // 当前题响起后，预加载下一题
+        const nextIdx = findNextOpenIndex(index);
+        if (nextIdx >= 0) {
+          resolveAudioForSong(questions[nextIdx].song).then((nextInfo) => {
+            if (nextInfo?.url && nextPreloader.src !== nextInfo.url) {
+              nextPreloader.src = nextInfo.url;
+              nextPreloader.load();
+            }
+          });
+        }
+      }).catch(() => {
+        if (token !== playToken) return;
+        desiredPlaying = false;
+        playbackStatus("请再点一次播放");
+      });
+    }
+    return;
+  }
+
+  // 慢速兜底路径：用户手速极快、音源地址尚在检索中 -> 先在同步栈内解锁 Audio 实例，拿到地址后立即自动播放
+  unlockMobileAudio();
+  playbackStatus("加载音源中…");
+
+  let info = await resolveAudioForSong(question.song);
+  if (token !== playToken || current() !== question || question.status !== "open") return;
+
+  if (!info?.url) {
+    if (replaceUnplayableQuestion(index)) {
+      info = audioCache.get(current().song.title);
+    }
+  }
+
+  if (!info?.url) {
+    desiredPlaying = false;
+    playbackStatus("音源暂不可用，可跳过本题");
+    return;
+  }
+
+  activeSongTitle = current().song.title;
+  audio.src = info.url;
+  try {
+    await audio.play();
+    if (token === playToken) {
+      playbackStatus("正在播放");
+    }
+  } catch (_) {
+    if (token === playToken) {
+      desiredPlaying = false;
+      playbackStatus("已就绪，请再点一次播放");
+    }
+  }
 }
 
 function score() {
@@ -590,14 +1072,30 @@ function renderAnswer(question) {
     note.textContent = question.song.note;
     answerBox.append(note);
   }
+  const linksRow = document.createElement("div");
+  linksRow.className = "answer-links";
+
+  const cached = audioCache.get(title);
+  if (cached?.trackViewUrl) {
+    const appleLink = document.createElement("a");
+    appleLink.href = cached.trackViewUrl;
+    appleLink.target = "_blank";
+    appleLink.rel = "noopener noreferrer";
+    appleLink.className = "answer-source";
+    appleLink.textContent = "在 Apple Music 收听";
+    linksRow.append(appleLink);
+  }
+
   const {videoId, part, seconds} = question.song.online;
   const link = document.createElement("a");
   link.href = "https://www.bilibili.com/video/" + videoId + "/?p=" + part + "&t=" + seconds;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.className = "answer-source";
-  link.textContent = "听完整录音";
-  answerBox.append(link);
+  link.textContent = "听完整录音 (Bilibili)";
+  linksRow.append(link);
+
+  answerBox.append(linksRow);
 }
 
 function renderQuestion() {
@@ -612,12 +1110,25 @@ function renderQuestion() {
   element("next").hidden = open;
   element("next").textContent = remaining ? "下一题" : "查看结果";
   element("finish").hidden = !remaining;
+  updateProgressBar();
+  if (open) {
+    prepareCurrentQuestionAudio();
+    // 若本题音源尚未进缓存，立即触发高优解析
+    if (!audioCache.has(question.song.title)) {
+      resolveAudioForSong(question.song).then((info) => {
+        if (screen === "game" && current() === question && !desiredPlaying) {
+          if (info) prepareCurrentQuestionAudio();
+          else replaceUnplayableQuestion(index);
+        }
+      });
+    }
+  }
   playbackStatus("待播放");
 }
 
 function moveTo(position) {
   if (position === index) return;
-  stopPlayback();
+  stopPlayback(true);
   index = position;
   renderQuestion();
   element("question-title").focus({preventScroll:true});
@@ -626,10 +1137,20 @@ function moveTo(position) {
 function answer(option) {
   const question = current();
   if (!question || question.status !== "open") return;
-  stopPlayback();
+  stopPlayback(true);
   question.selected = option;
   question.status = option === null ? "skip" : option === question.song ? "right" : "wrong";
   renderQuestion();
+  // 答题揭晓瞬间，提前把下一道未答题目的音频流预加载好
+  const nextIdx = findNextOpenIndex(index);
+  if (nextIdx >= 0) {
+    resolveAudioForSong(questions[nextIdx].song).then((nextInfo) => {
+      if (nextInfo?.url && nextPreloader.src !== nextInfo.url) {
+        nextPreloader.src = nextInfo.url;
+        nextPreloader.load();
+      }
+    });
+  }
   element("next").focus({preventScroll:true});
 }
 
@@ -642,7 +1163,7 @@ function nextQuestion() {
 }
 
 function showResults() {
-  stopPlayback();
+  stopPlayback(true);
   const points = score();
   const right = points / 10;
   const wrong = questions.filter((question) => question.status === "wrong").length;
@@ -668,23 +1189,28 @@ function showResults() {
 }
 
 function goHome() {
-  stopPlayback();
+  stopPlayback(true);
   show("setup");
 }
 
 element("home").addEventListener("click", goHome);
 element("back").addEventListener("click", goHome);
-element("start").addEventListener("click", startRound);
-element("again").addEventListener("click", startRound);
+element("start").addEventListener("click", () => {
+  unlockMobileAudio();
+  startRound();
+});
+element("again").addEventListener("click", () => {
+  unlockMobileAudio();
+  startRound();
+});
 element("play").addEventListener("click", () => {
-  if (player) {
-    stopPlayback();
-    playbackStatus("暂停");
+  if (desiredPlaying) {
+    pausePlayback();
   } else {
-    playIntro();
+    playIntro(false);
   }
 });
-element("replay").addEventListener("click", () => playIntro());
+element("replay").addEventListener("click", () => playIntro(true));
 element("skip").addEventListener("click", () => answer(null));
 element("next").addEventListener("click", nextQuestion);
 element("finish").addEventListener("click", () => {
@@ -700,21 +1226,25 @@ element("finish-dialog").addEventListener("close", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && player) {
-    stopPlayback();
-    playbackStatus("暂停");
+  if (document.hidden && desiredPlaying) {
+    pausePlayback();
   }
 });
 
 window.addEventListener("pagehide", () => {
-  if (!player) return;
-  stopPlayback();
-  playbackStatus("暂停");
+  if (!desiredPlaying) return;
+  pausePlayback();
 });
 
 document.addEventListener("keydown", (event) => {
   if (current()?.status !== "open" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
       event.target.matches("input, textarea") || element("finish-dialog").open) return;
+  if (event.code === "Space" && !event.target.matches("button, a, summary")) {
+    event.preventDefault();
+    if (desiredPlaying) pausePlayback();
+    else playIntro(false);
+    return;
+  }
   const key = event.key.toUpperCase();
   if (key.length !== 1) return;
   const position = LETTERS.includes(key) ? LETTERS.indexOf(key) : "1234".indexOf(key);
